@@ -150,7 +150,7 @@ Change the trip to do what they asked, as a great local guide would:
 - "say" must match the actions exactly: never say you changed something you did not put in "actions". A place already in the trip cannot be added.
 - A lighter or calmer day, or less walking: remove one or two of its least important sights, or replace far ones with near ones.
 - Keep breakfast/lunch/dinner stops unless they ask about food; to change a meal, replace it with another eating place near it.
-- Keep stops marked "asked" unless they ask to remove them. Add places to the day they are near. At most 6 actions.
+- Keep stops marked "asked" unless they ask to remove them. Add places to the day they are near. At most 6 actions, or up to 12 when they ask to change a whole day, all the meals or the whole trip (then change everything that does not fit, and keep meals, fixed hours and stops marked \"asked\").
 - Be decisive, like a personal assistant who knows the city: when what they write means the plan should change (they are tired, it rains, they are late, they want something else, "תסדר לי", "מה כדאי עכשיו", "תשנה"), make the change yourself in "actions" and tell them what you did. Do not ask them to choose and do not tell them how to do it; they can undo.
 - If they only ask a question (history, how to get somewhere, what is good to eat, prices, tips), answer it fully in "say" (up to about 120 words, concrete, with real place names and their local names in parentheses) and give no actions, unless a change clearly helps. If nothing in the lists fits a change, say so (for a place not in the lists, suggest searching it in the search bar).
 Appointments and reminders (the traveler is your assistant's boss, like a personal secretary):
@@ -202,7 +202,7 @@ Answer with one JSON object: {"say":"...","actions":[...],"chips":["...","...","
     const placeAt = id => { const m = /^p(\d+)$/.exec(String(id || "")); return m ? cands[+m[1] - 1] || null : null; };
     const dayAt = n => t.days[Math.round(+n) - 1] || null, said = dayFromText(t, text);
     // resolve every id against the trip as the guide saw it, before anything moves
-    const plan = (Array.isArray(actions) ? actions : []).slice(0, 6).map(a => ({ a, st: stopAt(a?.stop), p: placeAt(a?.place), to: dayAt(a?.day) || (said ? dayAt(said) : null) || (a?.do === "add" && stopAt(a?.stop) ? stopAt(a.stop).d : null) }));
+    const plan = (Array.isArray(actions) ? actions : []).slice(0, 12).map(a => ({ a, st: stopAt(a?.stop), p: placeAt(a?.place), to: dayAt(a?.day) || (said ? dayAt(said) : null) || (a?.do === "add" && stopAt(a?.stop) ? stopAt(a.stop).d : null) }));
     const touched = new Set(), used = new Set(), done = [], cal = [], book = [], visit = [];
     for (const { a, st, p, to } of plan) {
       const k = a?.do;
@@ -260,20 +260,23 @@ Answer with one JSON object: {"say":"...","actions":[...],"chips":["...","...","
       if (!d.manualOrder) U.planner.optimizeDay(d);
       U.planner.assignTimes(d); d.route = null; d.legs = null;
       // an appointment takes hours out of the day: the sights that no longer fit before the night go, latest first
-      if (d.stops.some(s => s.at != null)) {
-        const end = s => { const m = /^(\d{1,2}):(\d{2})$/.exec(s.time || ""); return m ? (+m[1] < 5 ? 1440 : 0) + +m[1] * 60 + +m[2] : 0; };
-        for (let n = 0; n < 12; n++) {
-          const late = d.stops.filter(s => !s.meal || s.meal === "dinner").some(s => end(s) > 21.5 * 60 && s.meal !== "dinner") || end(d.stops.find(s => s.meal === "dinner") || { time: "" }) > 21 * 60;
-          if (!late) break;
-          let k = -1; d.stops.forEach((s, j) => { if (!s.meal && !s.asked && s.at == null) k = j; });
-          if (k < 0) break;
-          done.push({ c: "x", n: d.stops[k].name }); d.stops.splice(k, 1); U.planner.assignTimes(d);
-        }
-      }
+      if (d.stops.some(s => s.at != null)) trimLate(d, done);
     }
     return { touched: [...touched], done, cal, book, visit };
   }
   const FOOD = ["restaurant", "cafe", "bakery", "dessert", "market", "deli", "bar", "club"];
+  /* the sights that no longer fit before the night go, latest first (never a meal, a stop they asked for or a fixed hour) */
+  function trimLate(d, done, keep = null) {
+    const end = s => { const m = /^(\d{1,2}):(\d{2})$/.exec(s.time || ""); return m ? (+m[1] < 5 ? 1440 : 0) + +m[1] * 60 + +m[2] : 0; };
+    for (let n = 0; n < 12; n++) {
+      const late = d.stops.filter(s => !s.meal || s.meal === "dinner").some(s => end(s) > 21.5 * 60 && s.meal !== "dinner") || end(d.stops.find(s => s.meal === "dinner") || { time: "" }) > 21 * 60;
+      if (!late) break;
+      let k = -1, k2 = -1; d.stops.forEach((s, j) => { if (!s.meal && !s.asked && s.at == null && !s.booked) { if (keep?.has(s)) k2 = j; else k = j; } });
+      if (k < 0) k = k2;
+      if (k < 0) break;
+      done.push({ c: "x", n: d.stops[k].name }); d.stops.splice(k, 1); U.planner.assignTimes(d);
+    }
+  }
 
   /* a free walking tour (the guide works for tips): a fixed hour in the day. We do not know the tour or its meeting point,
      so the stop sits at the heart of the city and says honestly that the meeting point is on the registration page. */
@@ -320,6 +323,137 @@ Answer with one JSON object: {"say":"...","actions":[...],"chips":["...","...","
     const acts = [...visitActs(t, visit), U.act("להוסיף ליומן בטלפון", () => calendar(t, cal)), U.act("לבטל את השינוי", () => undo(U.S.trip))];
     A.acts = acts.slice(0, 2);
     return { say, acts, keep: true };
+  }
+  /* ---------- big changes in one request ----------
+     "תבנה מחדש את יום 2 בשביל ילדים", "תחליף את כל הארוחות לכשרות", "תקצר את הטיול ביום": the device makes the whole
+     change at once, only from the city's own places (offline too), says what it did and what it left as it is (a
+     booking, a fixed hour), and one tap undoes it all. It never changes a booking: that is done with the place. */
+  const placeOf = (t, s) => (t.places || []).find(p => (s.osm && p.id === s.osm) || p.name === s.name) || null;
+  const fixedStop = s => s.at != null || s.booked || s.tour || s.meal === "hotel";
+  const famous = (t, s) => s.must || s.asked || (s.signals || []).includes("מהמקומות המפורסמים בעיר") || (placeOf(t, s)?.fame || 0) >= 50;
+  const center = d => { const p = d.stops.filter(s => U.hasXY(s) && s.meal !== "hotel"); return p.length ? { lat: p.reduce((a, s) => a + +s.lat, 0) / p.length, lng: p.reduce((a, s) => a + +s.lng, 0) / p.length } : null; };
+  const inTripNames = t => new Set(t.days.flatMap(d => d.stops.flatMap(s => [s.name, s.osm].filter(Boolean))));
+  const newStop = p => Object.assign(U.stopFrom({ ...p, why: p.vtext || U.planner.KIND[p.kind]?.he || "" }), { osm: p.id, kind: p.kind, kindHe: U.planner.KIND[p.kind]?.he, cuisine: p.cuisine, priceClass: p.priceClass, signals: p.signals || [], hours: p.hours, phone: p.phone, address: p.address, website: p.website, _he: p._he || null, kosher: !!p.kosher, veg: !!p.veg });
+  function redo(d, done, keep) {
+    if (!d.manualOrder) U.planner.optimizeDay(d);
+    U.planner.assignTimes(d); trimLate(d, done, keep); d.route = null; d.legs = null;
+  }
+  function bulkDone(t, before, say, touched, extra = []) {
+    Object.assign(A, { say, undo: before, closed: false });
+    finish(t, touched); U.toast("המסלול עודכן");
+    const acts = [...extra, U.act("לבטל את השינוי", () => undo(U.S.trip))];
+    A.acts = acts.slice(-1);
+    return { say, acts, keep: true };
+  }
+  const list = a => { const w = x => (/^[\u0590-\u05ff]/.test(x) ? " ו" : " ו-") + x; return a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")}${w(a[a.length - 1])}`; };
+  const dayOfReq = (t, text) => dayFromText(t, text) || (/מחר/.test(text) ? Math.min(t.days.length, (U.S.day || 0) + 2) : (U.S.day || 0) + 1);
+
+  /* 1. all the meals by a diet: each meal goes to the nearest place of that diet in the city's lists */
+  const DIETS = {
+    kosher: { re: /כשר/, he: "כשרות", one: "כשר", ok: p => !!p.kosher, q: "kosher restaurant" },
+    vegan: { re: /טבעונ/, he: "טבעוניות", one: "טבעוני", ok: p => /vegan/i.test(`${p.cuisine || ""} ${p.name || ""}`), q: "vegan restaurant" },
+    veg: { re: /צמחונ/, he: "צמחוניות", one: "צמחוני", ok: p => !!p.veg || /vegetarian|vegan/i.test(`${p.cuisine || ""} ${p.name || ""}`), q: "vegetarian restaurant" } };
+  const MEAL_KINDS = { breakfast: ["cafe", "bakery", "deli", "dessert", "restaurant", "market"], lunch: ["restaurant", "deli", "market", "cafe"], dinner: ["restaurant", "deli"], treat: ["dessert", "cafe", "bakery"] };
+  const DIET_Q = /(?:(?:כל|לכל|בכל)\s+ה?(?:ארוחות|מסעדות|אוכל)[^.?!]{0,30}?(?:כשר|צמחונ|טבעונ))|(?:(?:כשר|צמחונ|טבעונ)\S*[^.?!]{0,25}?(?:בכל|לכל|כל)\s+ה?(?:ארוחות|מסעדות|טיול|ימים))|(?:רק\s+(?:אוכל|מסעדות|ארוחות|מקומות)\s+(?:כשר|צמחונ|טבעונ))/;
+  const DIET_DO = /(?:תחליף|תחליפו|להחליף|תשנה|תשנו|לשנות|תעביר|תעבירו|להעביר|תסדר|תסדרו|לסדר|שיהיו|שיהיה|תדאג|תדאגו|רוצים|רוצה|צריכים|צריך|אוכלים|^\s*רק)/;
+  function dietAll(t, text) {
+    const key = Object.keys(DIETS).find(k => DIETS[k].re.test(text)), D = DIETS[key];
+    const meals = t.days.flatMap((d, di) => d.stops.map((s, i) => ({ d, di, s, i }))).filter(x => MEAL_KINDS[x.s.meal]);
+    const fine = [], kept = [], swapped = [], none = [], touched = new Set(), used = inTripNames(t), done = [];
+    const before = JSON.stringify(t.days);
+    for (const x of meals) {
+      const s = x.d.stops[x.i];
+      if (D.ok(s) || D.ok(placeOf(t, s) || {})) { fine.push(s.name); continue; }
+      if (fixedStop(s) || s.asked) { kept.push(s.name); continue; }
+      const kinds = MEAL_KINDS[s.meal], far = key === "kosher" ? 5 : 3;
+      const p = (t.places || []).filter(p => U.hasXY(p) && D.ok(p) && kinds.includes(p.kind) && !used.has(p.name) && !used.has(p.id) && U.km(s, p) <= far)
+        .map(p => ({ p, v: U.km(s, p) + kinds.indexOf(p.kind) * 0.3 - (p.q || 0) / 10 })).sort((a, b) => a.v - b.v)[0]?.p;
+      if (!p) { none.push(`${s.mealHe || "ארוחה"} ב${x.d.label}`); continue; }
+      const r = U.replaceAt(x.di, x.i, p); if (!r) continue;
+      Object.assign(r.ns, { kosher: !!p.kosher, veg: !!p.veg }); delete r.ns._dietMiss;
+      used.add(p.name); used.add(p.id); touched.add(x.d); swapped.push(`${s.name} ← ${p.name}`); done.push(p.name);
+    }
+    const find = U.act(`לחפש מסעדות ${D.one}ות בגוגל מפות`, () => window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(D.q + " " + (t.cityEn || t.city))}`, "_blank", "noopener"));
+    if (!swapped.length) {
+      const say = !meals.length ? "אין עכשיו ארוחות במסלול להחליף." : none.length && !fine.length ? `ברשימות של ${t.city} לא מצאתי מקומות ${D.one}ים מסומנים קרוב למסלול, לכן לא החלפתי כלום. כדאי לחפש בגוגל מפות ולהוסיף מהחיפוש.`
+        : `כל הארוחות במסלול כבר ${D.he}${none.length ? `, חוץ מ${list(none.slice(0, 3))}, שלא מצאתי להן חלופה ${D.one}ה קרובה` : ""}.${kept.length ? ` לא נגעתי ב${list(kept.slice(0, 3))} (הזמנה או שעה קבועה).` : ""}`;
+      return { say, acts: none.length ? [find] : [] };
+    }
+    for (const d of touched) { d.route = null; d.legs = null; U.planner.assignTimes(d); }
+    const say = `החלפתי ${swapped.length === 1 ? "ארוחה אחת" : `${swapped.length} ארוחות`} למקומות ${D.one}ים, כל אחת ליד המקום שהיה: ${swapped.slice(0, 4).join("; ")}${swapped.length > 4 ? ` ועוד ${swapped.length - 4}` : ""}.`
+      + (kept.length ? ` לא נגעתי ב${list(kept.slice(0, 3))}, כי יש שם הזמנה או שעה קבועה.` : "")
+      + (none.length ? ` ל${list(none.slice(0, 3))} לא מצאתי חלופה ${D.one}ה קרובה ברשימות.` : "")
+      + (key === "kosher" ? " כדאי לוודא את הכשרות מול המקום." : "");
+    return bulkDone(t, before, say, [...touched], none.length ? [find] : []);
+  }
+
+  /* 2. a day for children: what does not suit them goes, family places of the city come in, meals and fixed hours stay */
+  const KID = { zoo: 7, themepark: 7, park: 5, beach: 5, attraction: 3, view: 2, square: 1 };
+  const BIG = ["zoo", "themepark", "beach"];
+  const KIDS_Q = /(?:תבנה|תבנו|לבנות|תסדר|תסדרו|לסדר|תתכנן|לתכנן|תתאים|תתאימו|להתאים|תשנה|תשנו|לשנות|תהפוך|תהפכו|להפוך)[^.?!]{0,30}?(?:יום|היום|מחר)[^.?!]{0,30}?(?:ילד|משפח|קטנים|פעוט)/;
+  function kidsDay(t, text) {
+    const n = dayOfReq(t, text), d = t.days[n - 1]; if (!d) return null;
+    const before = JSON.stringify(t.days), done = [], gone = [], kept = [];
+    for (const s of [...d.stops]) {
+      if (s.meal === "drinks") { d.stops.splice(d.stops.indexOf(s), 1); gone.push(s.name); continue; }
+      if (s.meal || fixedStop(s)) continue;
+      if (KID[s.kind] >= 2 || famous(t, s)) { kept.push(s); continue; }
+      d.stops.splice(d.stops.indexOf(s), 1); gone.push(s.name);
+    }
+    const c = center(d) || (U.hasXY(t) ? t : null), used = inTripNames(t);
+    const pool = c ? (t.places || []).filter(p => U.hasXY(p) && KID[p.kind] && !used.has(p.name) && !used.has(p.id) && !U.HOTEL_KINDS.includes(p.kind) && U.km(c, p) <= (BIG.includes(p.kind) ? 7 : 2.5))
+      .map(p => ({ p, v: KID[p.kind] + (p.q || 0) / 4 + (p.fame || 0) / 25 - U.km(c, p) * 0.6 })).sort((a, b) => b.v - a.v) : [];
+    // about four sights for a family day (a zoo or a theme park is half a day by itself), and at least one place just for them
+    let room = 4 - kept.length - kept.filter(s => BIG.includes(s.kind)).length;
+    const add = [], kidOnly = s => ["zoo", "themepark", "park", "beach"].includes(s.kind);
+    if (!kept.some(kidOnly)) { const o = pool.find(o => kidOnly(o.p)); if (o) { add.push(o.p); room -= BIG.includes(o.p.kind) ? 2 : 1; } }
+    for (const o of pool) { if (room <= 0 || add.length >= 4) break; if (add.includes(o.p) || (BIG.includes(o.p.kind) && add.some(p => BIG.includes(p.kind)))) continue; if (BIG.includes(o.p.kind) && room < 2) continue; add.push(o.p); room -= BIG.includes(o.p.kind) ? 2 : 1; }
+    if (!add.length && !gone.length) return { say: `${d.label} כבר מתאים לילדים, ולא מצאתי ברשימות של ${t.city} מקומות למשפחה קרובים להוסיף.`, acts: [] };
+    for (const p of add) d.stops.push(newStop(p));
+    d.manualOrder = false; d.theme = "יום למשפחה";
+    redo(d, done);
+    const cut2 = done.filter(x => x.c === "x").map(x => x.n), added = add.map(p => p.name).filter(n => !cut2.includes(n));
+    const fixed = d.stops.filter(s => fixedStop(s) && s.meal !== "hotel").map(s => s.name);
+    const say = `בניתי מחדש את ${d.label} בשביל ילדים.${added.length ? ` הוספתי: ${list(added)}.` : ""}${[...gone, ...cut2.filter(n => !added.includes(n))].length ? ` הורדתי: ${list([...gone, ...cut2.filter(n => !added.includes(n))])}.` : ""}${kept.length ? ` השארתי את ${list(kept.filter(s => d.stops.includes(s)).map(s => s.name).slice(0, 3))}.` : ""} הארוחות${fixed.length ? " והשעות הקבועות" : ""} נשארו במקום.`;
+    return bulkDone(t, before, say, [d]);
+  }
+
+  /* 3. one day less: the trip ends a day earlier; the must-sees of that day move to the days left */
+  const SHORT_Q = /(?:(?:תקצר|תקצרו|לקצר|קצר)\s+(?:לי\s+|לנו\s+)?(?:את\s+)?ה?טיול)|(?:(?:תוריד|תורידו|להוריד|תמחק|תמחקו|למחוק|לוותר על)\s+(?:לי\s+|לנו\s+)?(?:את\s+)?(?:ה?יום\s*(?:\d|ה?אחרון|ה?(?:ראשון|שני|שלישי|רביעי|חמישי|שישי|שביעי))|יום אחד))|(?:(?:נחזור|חוזרים|טסים|נטוס)\s+(?:הביתה\s+)?יום\s+(?:אחד\s+)?(?:קודם|מוקדם))|(?:יום\s+אחד\s+פחות)/;
+  function dropDay(t, text, di0) {
+    const n = t.days.length;
+    if (n < 2) return { say: "הטיול כבר של יום אחד, אין יום להוריד.", acts: [] };
+    const di = di0 != null ? di0 : (/(?:קצר|קודם|מוקדם|יום אחד|פחות)/.test(text) && !/יום\s*\d|ה?יום\s+ה?(?:ראשון|שני|שלישי|רביעי|חמישי|שישי|שביעי|אחרון)/.test(text) ? n : dayFromText(t, text) || n) - 1;
+    const d = t.days[di], fixedIn = e => e.stops.filter(s => fixedStop(s) && s.meal !== "hotel");
+    // the days after it move a date earlier: a fixed hour there (or in it) would land on the wrong date
+    const stuck = t.days.slice(di).flatMap((e, k) => fixedIn(e).map(s => `${s.name} (${e.label})`));
+    if (stuck.length) {
+      let ok = -1; for (let j = n - 1; j >= 0 && !fixedIn(t.days[j]).length; j--) ok = j;
+      const acts = ok >= 0 && ok !== di ? [U.act(`להוריד את ${t.days[n - 1].label} במקום`, () => { const r = dropDay(t, "", n - 1); U.S.chatLog.push({ r: "bot", t: r.say, acts: r.acts }); if (U.S.screen === "guide") U.rerenderKeepScroll(); })] : [];
+      return { say: `לא הורדתי את ${d.label}: יש ${list(stuck.slice(0, 3))} בשעה קבועה או עם הזמנה, ואם יום יורד הם יזוזו לתאריך אחר.${acts.length ? ` אפשר להוריד את ${t.days[n - 1].label} במקום.` : ""}`, acts };
+    }
+    const before = JSON.stringify(t.days), done = [], touched = new Set();
+    const keep = d.stops.filter(s => !s.meal && famous(t, s)).slice(0, 3), moved = [];
+    t.days.splice(di, 1);
+    for (const s of keep) {
+      let bi = 0, bk = Infinity; t.days.forEach((e, i) => e.stops.forEach(x => { if (U.hasXY(x) && x.meal !== "hotel") { const k = U.km(x, s); if (k < bk) { bk = k; bi = i; } } }));
+      const to = t.days[bi]; delete s.time; to.stops.push(s); to.manualOrder = false; touched.add(to); moved.push(s);
+    }
+    t.days.forEach((e, i) => { if (/^יום \d+$/.test(e.label || "")) e.label = `יום ${i + 1}`; });
+    if (t.opts) t.opts.days = t.days.length;
+    if ((U.S.day || 0) >= t.days.length) U.S.day = t.days.length - 1;
+    for (const e of touched) redo(e, done, new Set(moved));
+    const lost = done.filter(x => x.c === "x").map(x => x.n), stayed = moved.filter(s => t.days.some(e => e.stops.includes(s))).map(s => s.name);
+    let end = ""; try { const x = new Date(U.tripDates(t).start); x.setDate(x.getDate() + t.days.length - 1); if (!isNaN(x)) end = x.toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "numeric" }); } catch {}
+    const say = `קיצרתי את הטיול ביום: עכשיו ${t.days.length === 1 ? "יום אחד" : `${t.days.length} ימים`}${end ? `, והיום האחרון הוא ${end}` : ""}.${stayed.length ? ` העברתי את ${list(stayed)} לימים שנשארו, כדי שלא תפספסו.` : ""}${lost.length ? ` כדי לפנות להם זמן הורדתי: ${list(lost)}.` : ""} אם הזמנתם מלון או טיסה, את השינוי עושים אצלם: מסע לא משנה הזמנות.`;
+    return bulkDone(t, before, say, [...touched]);
+  }
+  function bulk(t, text) {
+    const q = String(text || "");
+    if (DIET_Q.test(q) && DIET_DO.test(q)) return dietAll(t, q);
+    if (KIDS_Q.test(q)) return kidsDay(t, q);
+    if (SHORT_Q.test(q)) return dropDay(t, q);
+    return null;
   }
   const hm = x => { const m = /^(\d{1,2})[:.](\d{2})$/.exec(String(x || "").trim()) || /^(\d{1,2})$/.exec(String(x || "").trim()); return m && +m[1] < 24 ? +m[1] * 60 + (+m[2] || 0) : null; };
   const fmtHM = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -482,6 +616,7 @@ Answer with one JSON object: {"say":"...","actions":[...],"chips":["...","...","
     if (!A.undo) return;
     const days = JSON.parse(A.undo);
     t.days.splice(0, t.days.length, ...days);
+    if (t.opts && t.opts.days != null) t.opts.days = t.days.length;
     Object.assign(A, { undo: null, say: "החזרתי את המסלול למה שהיה." });
     U.saveEdit(); U.renderMap(); refresh();
     if (U.S.screen !== "plan") U.toast("המסלול חזר למה שהיה");
@@ -627,6 +762,7 @@ Traveler is currently viewing: ${t.days[U.S.day].label}, stop ${U.S.stop + 1}: $
   function quick(t, text) {
     if (!t || t.source === "sample") return null;
     if (TOUR_Q.test(String(text || "")) && (!U.ai.enabled() || navigator.onLine === false)) return tourNow(t, String(text));
+    const big = bulk(t, text); if (big) return big;
     if (NEXT_Q.test(String(text || ""))) {
       let r = null; try { r = U.localAnswer(text); } catch {}
       const tip = nowTip(t), ta = tip ? tip.acts.map(a => U.act(a.label, a.run || (() => window.open(a.url, "_blank", "noopener")))) : [];
@@ -734,5 +870,5 @@ Traveler is currently viewing: ${t.days[U.S.day].label}, stop ${U.S.stop + 1}: $
     U.$("nowTipX").onclick = () => { tipOff.add(tip.key); el.remove(); };
   }
 
-  window.Masa.agent = { install(u) { U = u; const sc = u.$("screen"); if (sc) new MutationObserver(here).observe(sc, { childList: true }); here(); setInterval(() => U.S.screen === "plan" && showTip(), 6e4); document.addEventListener("visibilitychange", () => { if (!document.hidden && U.S.screen === "plan") setTimeout(showTip, 50); }); }, quick, status, nowTip, showTip, _mark: mark, _tourNow: tourNow, _time: timeFromText, _reserve: (t, b) => reserveText(t, b), _phone: v => phoneOf(v), bar, bind, askBar, bindAskBar, askHere, guideMic, mic, micBtn, run, undo, options, chat, kml, chips: chipsOf, _state: A, _apply: apply, _candidates: candidates, _prompt: prompt, _system: SYSTEM };
+  window.Masa.agent = { install(u) { U = u; const sc = u.$("screen"); if (sc) new MutationObserver(here).observe(sc, { childList: true }); here(); setInterval(() => U.S.screen === "plan" && showTip(), 6e4); document.addEventListener("visibilitychange", () => { if (!document.hidden && U.S.screen === "plan") setTimeout(showTip, 50); }); }, quick, status, nowTip, showTip, _mark: mark, _tourNow: tourNow, _bulk: bulk, _time: timeFromText, _reserve: (t, b) => reserveText(t, b), _phone: v => phoneOf(v), bar, bind, askBar, bindAskBar, askHere, guideMic, mic, micBtn, run, undo, options, chat, kml, chips: chipsOf, _state: A, _apply: apply, _candidates: candidates, _prompt: prompt, _system: SYSTEM };
 })();
