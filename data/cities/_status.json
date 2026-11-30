@@ -11860,19 +11860,19 @@
   ]
  },
  "varna": {
-  "at": "2026-11-16T15:54:31.328Z",
-  "seconds": 562,
+  "at": "2026-11-30T19:13:33.353Z",
+  "seconds": 618,
   "osm": {
-   "sights": 15,
-   "sights2": 17,
+   "sights": 20,
+   "sights2": 16,
    "restaurants": 93,
    "cafes": 128,
-   "hotels": 50,
+   "hotels": 51,
    "shopping": 69,
    "diet": 3,
-   "extra": 15,
+   "extra": 19,
    "fitness": 13,
-   "landmarks": 8,
+   "landmarks": 9,
    "streets": 1
   },
   "voyage": {
@@ -11907,22 +11907,26 @@
    "бул. Княз Борис I (7)"
   ],
   "log": [
-   "overpass-api.de HTTP 504 41381ms",
-   "overpass-api.de ok 15 32551ms",
-   "overpass-api.de ok 17 30333ms",
-   "overpass-api.de HTTP 502 535ms",
-   "overpass-api.de ok 93 38699ms",
-   "overpass-api.de ok 128 30696ms",
-   "overpass-api.de ok 50 41994ms",
-   "overpass-api.de ok 69 46801ms",
-   "overpass-api.de ok 3 40031ms",
-   "overpass-api.de ok 15 38918ms",
-   "overpass-api.de HTTP 502 557ms",
-   "overpass-api.de ok 13 38123ms",
-   "overpass-api.de ok 8 26178ms",
-   "overpass-api.de ok 73 34987ms",
+   "overpass-api.de HTTP 502 492ms",
+   "overpass-api.de ok 20 44141ms",
+   "overpass-api.de ok 16 35810ms",
+   "overpass-api.de HTTP 502 379ms",
+   "overpass-api.de HTTP 502 300ms",
+   "overpass-api.de ok 93 46344ms",
+   "overpass-api.de ok 128 44881ms",
+   "overpass-api.de HTTP 502 295ms",
+   "overpass-api.de ok 51 33280ms",
+   "overpass-api.de HTTP 502 382ms",
+   "overpass-api.de ok 69 34243ms",
+   "overpass-api.de ok 3 46018ms",
+   "overpass-api.de HTTP 502 358ms",
+   "overpass-api.de ok 19 43021ms",
+   "overpass-api.de ok 13 39837ms",
+   "overpass-api.de ok 9 38034ms",
+   "overpass-api.de HTTP 502 294ms",
+   "overpass-api.de ok 73 37739ms",
    "streets: 73 shops",
-   "fame: 44 of 44"
+   "fame: 55 of 55"
   ]
  },
  "pattaya": {
