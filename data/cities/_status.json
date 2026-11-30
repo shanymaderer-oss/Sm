@@ -11274,8 +11274,8 @@
   ]
  },
  "pisa": {
-  "at": "2026-11-16T15:46:22.633Z",
-  "seconds": 500,
+  "at": "2026-11-30T18:06:20.887Z",
+  "seconds": 576,
   "osm": {
    "sights": 93,
    "sights2": 7,
@@ -11318,29 +11318,28 @@
    "streets": 1
   },
   "streets": [
-   "Corso Italia (61)",
+   "Corso Italia (63)",
    "Borgo Stretto (23)",
    "Via Guglielmo Oberdan (22)",
    "Via Giosuè Carducci (8)"
   ],
   "log": [
-   "overpass-api.de ok 93 26413ms",
-   "overpass-api.de HTTP 502 432ms",
-   "overpass-api.de ok 7 33677ms",
-   "overpass-api.de HTTP 502 395ms",
-   "overpass-api.de ok 200 29759ms",
-   "overpass-api.de ok 126 34364ms",
-   "overpass-api.de HTTP 502 436ms",
-   "overpass-api.de ok 102 26801ms",
-   "overpass-api.de HTTP 502 393ms",
-   "overpass-api.de ok 64 24890ms",
-   "overpass-api.de ok 2 30460ms",
-   "overpass-api.de ok 62 31162ms",
-   "overpass-api.de HTTP 502 428ms",
-   "overpass-api.de ok 8 36046ms",
-   "overpass-api.de ok 32 37310ms",
-   "overpass-api.de ok 183 41479ms",
-   "streets: 183 shops",
+   "overpass-api.de ok 93 51015ms",
+   "overpass-api.de ok 7 31780ms",
+   "overpass-api.de ok 200 39517ms",
+   "overpass-api.de ok 126 41921ms",
+   "overpass-api.de ok 102 29282ms",
+   "overpass-api.de ok 64 39112ms",
+   "overpass-api.de ok 2 42983ms",
+   "overpass-api.de HTTP 502 418ms",
+   "overpass-api.de HTTP 502 412ms",
+   "overpass-api.de ok 62 30234ms",
+   "overpass-api.de ok 8 40150ms",
+   "overpass-api.de ok 32 34936ms",
+   "overpass-api.de HTTP 502 410ms",
+   "overpass-api.de HTTP 502 409ms",
+   "overpass-api.de ok 185 35800ms",
+   "streets: 185 shops",
    "fame: 174 of 174"
   ]
  },
