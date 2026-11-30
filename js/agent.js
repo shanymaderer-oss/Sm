@@ -110,7 +110,7 @@
     mic(U.$("askMic"), U.$("askInput"), U.ask);
   }
   // after every screen is drawn (the app replaces the screen's content): the bar or the microphone, where they belong
-  const here = () => { const n = U.S.screen; if (ASK[n]) { if (!U.$("askBar")) askHere(n); } else if (n === "guide") guideMic(); else if (n === "plan") showTip(); };
+  const here = () => { const n = U.S.screen; if (ASK[n]) { if (!U.$("askBar")) askHere(n); } else if (n === "guide") guideMic(); else if (n === "plan") showTip(); else if (n === "book") bookAll(); };
 
   function bind(t) {
     const el = U.$("agent"); if (!el) return;
@@ -235,7 +235,7 @@ Answer with one JSON object: {"say":"...","actions":[...],"chips":["...","...","
           visit.push({ v, s, free });
         } else if (a.venue) {
           const v = a.venue;
-          Object.assign(s, { osm: v.id, cuisine: v.cuisine, phone: v.phone, website: v.website, hours: v.hours, kindHe: "שולחן", reserve: true, tip: "שעה קבועה. להזמנת השולחן: הכפתור בצ'אט או באתר של המסעדה." });
+          Object.assign(s, { osm: v.id, cuisine: v.cuisine, phone: v.phone, website: v.website, hours: v.hours, kindHe: "שולחן", reserve: true, party: Math.round(+a.party) > 0 ? Math.min(20, Math.round(+a.party)) : undefined, tip: "שעה קבועה. להזמנת השולחן: הכפתור בצ'אט או באתר של המסעדה." });
           // the table replaces that day's meal at about the same hour
           const meal = at >= 17 * 60 ? "dinner" : at >= 11 * 60 && at < 16 * 60 ? "lunch" : null, mi = meal ? d.stops.findIndex(x => x.meal === meal) : -1;
           if (mi >= 0) { done.push({ c: "-", n: d.stops[mi].name }); d.stops.splice(mi, 1); }
@@ -718,15 +718,22 @@ Traveler is currently viewing: ${t.days[U.S.day].label}, stop ${U.S.stop + 1}: $
   }
   function mark(t, it, ok) {
     asked.delete(t.id + "|" + it.n);
+    setBooked(t, it, ok);
+    const L = status(t);
+    tell(t, ok ? `מעולה, סימנתי ✓ על ${it.n}. ${L.say}` : `בסדר, ${it.n} נשאר ברשימה של מה שעוד פתוח. אפשר לחזור לזה מתי שתרצו.`, ok ? L.acts : []);
+  }
+  // what the traveler told us: closed (ok), not yet (false), or "not closed after all" (null: the ✓ is taken off)
+  function setBooked(t, it, ok) {
     const s = stopOf(t, it);
-    if (s) { if (ok) { s.booked = true; delete s.bookOpen; if (s.reserve) s.kindHe = "שולחן שמור"; } else if (!s.booked) s.bookOpen = true; }
-    else {
+    if (s) {
+      if (ok) { s.booked = true; delete s.bookOpen; if (s.reserve) s.kindHe = "שולחן שמור"; }
+      else if (ok === null) { delete s.booked; s.bookOpen = true; if (s.reserve) s.kindHe = "שולחן"; }
+      else if (!s.booked) s.bookOpen = true;
+    } else {
       t.bk = (t.bk || []).filter(x => x.n !== it.n);
       t.bk.push({ n: String(it.n).slice(0, 80), ok: !!ok }); t.bk = t.bk.slice(-30);
     }
     U.saveEdit();
-    const L = status(t);
-    tell(t, ok ? `מעולה, סימנתי ✓ על ${it.n}. ${L.say}` : `בסדר, ${it.n} נשאר ברשימה של מה שעוד פתוח. אפשר לחזור לזה מתי שתרצו.`, ok ? L.acts : []);
   }
   /* an answer that goes both to the bar on the route and to the conversation */
   function tell(t, say, acts) {
@@ -753,9 +760,10 @@ Traveler is currently viewing: ${t.days[U.S.day].label}, stop ${U.S.stop + 1}: $
       if (u) acts.push(U.act(`להזמין: ${x.n.length > 22 ? x.n.slice(0, 21) + "…" : x.n}`, then(() => window.open(u, "_blank", "noopener"), t, { n: x.n, s: x.s })));
       acts.push(U.act(`${x.n.length > 18 ? x.n.slice(0, 17) + "…" : x.n}: כבר נסגר ✓`, () => mark(t, { n: x.n, s: x.s }, true)));
     }
+    if (open.length) acts.push(U.act("לכל מה שצריך להזמין, לפי דחיפות", () => { U.S.prev = U.S.screen; U.go("book"); }));
     return { say, acts };
   }
-  const STATUS_Q = /(מה (?:כבר )?(?:סגרנו|סגור|נסגר|הזמנו|הזמנתי|סגרתי)|מה עוד (?:צריך|פתוח|לא סגור|נשאר)|מה נשאר להזמין|מה צריך להזמין|רשימת (?:ה)?הזמנות|סגור ומה)/;
+  const STATUS_Q = /(להזמין הכל|מה (?:הכי )?דחוף להזמין|מה (?:כבר )?(?:סגרנו|סגור|נסגר|הזמנו|הזמנתי|סגרתי)|מה עוד (?:צריך|פתוח|לא סגור|נשאר)|מה נשאר להזמין|מה צריך להזמין|רשימת (?:ה)?הזמנות|סגור ומה)/;
   /* questions the agent answers on the device at once (also without the smart guide or the net) */
   // "מה הבא?": the next stop and the walk to it are in the trip itself, so the device answers at once (offline too, no server call)
   const NEXT_Q = /^\s*(מה הבא|מה עכשיו|לאן עכשיו|התחנה הבאה|לאן הולכים)\s*[?!.]*\s*$/;
@@ -870,5 +878,91 @@ Traveler is currently viewing: ${t.days[U.S.day].label}, stop ${U.S.stop + 1}: $
     U.$("nowTipX").onclick = () => { tipOff.add(tip.key); el.remove(); };
   }
 
-  window.Masa.agent = { install(u) { U = u; const sc = u.$("screen"); if (sc) new MutationObserver(here).observe(sc, { childList: true }); here(); setInterval(() => U.S.screen === "plan" && showTip(), 6e4); document.addEventListener("visibilitychange", () => { if (!document.hidden && U.S.screen === "plan") setTimeout(showTip, 50); }); }, quick, status, nowTip, showTip, _mark: mark, _tourNow: tourNow, _bulk: bulk, _time: timeFromText, _reserve: (t, b) => reserveText(t, b), _phone: v => phoneOf(v), bar, bind, askBar, bindAskBar, askHere, guideMic, mic, micBtn, run, undo, options, chat, kml, chips: chipsOf, _state: A, _apply: apply, _candidates: candidates, _prompt: prompt, _system: SYSTEM };
+  /* ---------- "להזמין הכל": at the top of the bookings screen, everything in the trip to book, the most urgent first ----------
+     Tickets, a table the agent chose, a free tour, dinners on a weekend night and what they started to book in the chat.
+     Each row has the button with the date already in it (a WhatsApp message in the restaurant's language, tickets for that
+     day, the tour's search for that date) and "כבר נסגר ✓". Masa never books or pays: the traveler presses, then tells us. */
+  const LEAD = { ticket: 21, table: 3, tour: 2, other: 0 };
+  const ymd = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+  const dm = x => `${x.getDate()}.${x.getMonth() + 1}`;
+  // every step of its booking ticked on this screen's ticket list counts as closed too (read only: the list keeps its own ticks)
+  const allTicked = (t, s) => { const n = s.booking?.steps?.length; if (!n) return false; try { const c = JSON.parse(localStorage.getItem("masa-checks") || "{}"); for (let i = 0; i < n; i++) if (!c[`${t.city}|${s.name}|${i}`]) return false; return true; } catch { return false; } };
+  function bookRows(t) {
+    const start = new Date(U.tripDates(t).start), today = new Date(), rows = [];
+    start.setHours(12, 0, 0, 0); today.setHours(12, 0, 0, 0);
+    t.days.forEach((d, di) => {
+      const date = new Date(start); date.setDate(date.getDate() + di);
+      const left = Math.round((date - today) / 864e5);
+      for (const s of d.stops) {
+        if (s.isHotel || s.meal === "hotel" || U.HOTEL_KINDS.includes(s.kind)) continue;
+        const weekend = s.meal === "dinner" && (date.getDay() === 5 || date.getDay() === 6);
+        if (!(s.booking?.needed || s.reserve || s.bookOpen || s.booked || weekend)) continue;
+        const type = s.tour ? "tour" : s.reserve || s.meal ? "table" : "ticket";
+        rows.push({ s, n: s.name, di, d, date, left, type, weekend: weekend && !s.reserve, done: !!s.booked || allTicked(t, s), started: !!s.bookOpen, due: left - LEAD[type] });
+      }
+    });
+    for (const x of t.bk || []) rows.push({ n: x.n, bk: x, type: "other", done: !!x.ok, started: true, due: 0, left: 0 });
+    // what already passed is not to book any more
+    const open = rows.filter(r => !r.done && r.left >= 0).sort((a, b) => a.due - b.due || b.started - a.started || (a.di ?? -1) - (b.di ?? -1));
+    return { open, done: rows.filter(r => r.done) };
+  }
+  // the buttons of one row: the place's own way to book first, with the date in it whenever the site takes one
+  function bookLinks(t, r) {
+    const s = r.s, v = (s.osm && (t.places || []).find(p => p.id === s.osm)) || s, site = U.safeUrl(s.website || v.website || s.booking?.url);
+    const city = t.cityEn || t.city, out = [], num = phoneOf(v.phone ? v : s);
+    if (r.type === "tour") out.push([`להירשם לסיור ל-${dm(r.date)} (בלי כרטיס אשראי)`, tourUrl(s)]);
+    else if (r.type === "table") {
+      if (num.startsWith("+")) { const m = reserveText(t, { di: r.di, at: hm(s.time) ?? s.at ?? 20 * 60, party: s.party || U.tripDates(t).people }); out.push([`הודעת הזמנה בוואטסאפ (${m.he})`, `https://wa.me/${num.slice(1)}?text=${encodeURIComponent(m.text)}`]); }
+      if (site) out.push(["להזמין באתר שלהם", site]); else if (num) out.push(["להתקשר ולהזמין", `tel:${num}`]);
+      if (!out.length && U.hasXY(v)) out.push(["בגוגל מפות (שם אפשר להזמין)", U.gmPlace(v)]);
+    } else {
+      if (site) out.push(["לאתר הרשמי", site]);
+      out.push([`כרטיסים ל-${dm(r.date)}`, U.partnerUrl(`https://www.getyourguide.com/s/?q=${encodeURIComponent(`${s.local || s.name} ${city}`)}&date_from=${ymd(r.date)}&date_to=${ymd(r.date)}`)]);
+    }
+    return out.slice(0, 2);
+  }
+  const bkAsk = new Set(); // rows whose booking button was pressed: "נסגר?" is asked in the row itself
+  let bkList = [];
+  function bookAllHtml(t) {
+    const { open, done } = bookRows(t), { esc, ic } = U;
+    bkList = [...open, ...done];
+    if (!bkList.length) return "";
+    const icon = r => r.type === "table" ? "food" : r.type === "tour" ? "users" : "ticket";
+    const tag = r => r.type === "other" ? `<span class="tag">מהשיחה</span>` : r.left === 0 ? `<span class="tag book">היום</span>`
+      : r.due <= 0 ? `<span class="tag book">${r.weekend ? "סוף שבוע: כדאי עכשיו" : "כדאי עכשיו"}</span>` : `<span class="tag free">עד ${dm(new Date(r.date.getTime() - LEAD[r.type] * 864e5))}</span>`;
+    const where = r => r.d ? `${r.d.label}${r.s.time ? `, ${r.s.time}` : ""}` : "";
+    const row = (r, i) => {
+      const key = r.n + "|" + (r.di ?? ""), asked = bkAsk.has(key), btn = (k, label, extra = "") => `<button type="button" class="chipbtn" data-bk="${i}" data-bkdo="${k}"${extra}>${esc(label)}</button>`;
+      if (r.done) return `<li class="kit done"><div class="kithead"><span class="ic">${ic(icon(r))}</span><b>${esc(r.n)}</b><span class="tag free">✓ נסגר</span></div>${where(r) ? `<small class="muted">${esc(where(r))}</small>` : ""}${r.s && !r.s.booked ? `<small class="muted">כל השלבים סומנו ברשימת הכרטיסים למטה.</small>` : `<div class="msgacts">${btn("undo", "לא נסגר, להוריד את ה-✓", ` aria-label="${esc(`${r.n}: לא נסגר, להוריד את הסימון`)}"`)}</div>`}</li>`;
+      const links = r.s ? bookLinks(t, r) : [];
+      return `<li class="kit"><div class="kithead"><span class="ic">${ic(icon(r))}</span><b>${esc(r.n)}</b>${tag(r)}</div>${where(r) ? `<small class="muted">${esc(where(r))}</small>` : ""}
+        ${asked ? `<p role="status">נסגר ב-${esc(r.n)}?</p><div class="msgacts">${btn("yes", "כן, נסגר ✓")}${btn("no", "עוד לא")}</div>`
+          : `<div class="msgacts">${links.map(([l, u]) => `<a class="chipbtn" href="${esc(U.safeUrl(u) || u)}" target="_blank" rel="noopener" data-bk="${i}" data-bkdo="go">${ic("ext")}${esc(l)}</a>`).join("")}${btn("yes", "כבר נסגר ✓", ` aria-label="${esc(`${r.n}: כבר נסגר`)}"`)}</div>`}</li>`;
+    };
+    return `<section id="bookAll" class="bookall" aria-labelledby="bookAllH"><div class="eyebrow">הסוכן: להזמין הכל</div>
+      <h2 id="bookAllH" style="margin-top:4px">${open.length ? `${open.length} עוד פתוחים, ${done.length} סגורים` : "הכל סגור ✓"}</h2>
+      <p class="lead">${open.length ? "לפי מה שהכי דחוף. בכל כפתור כבר יש את התאריך. מסע לא מזמין ולא משלם: אתם לוחצים ומזמינים, ואחר כך מסמנים ✓." : "כל מה שצריך להזמין בטיול מסומן כסגור."}</p>
+      <ul class="bklist" style="list-style:none;padding:0;margin:0">${bkList.map(row).join("")}</ul></section>`;
+  }
+  function bookAll(focus) {
+    const t = U.S.trip, sc = document.querySelector("#screen .screen");
+    if (!t || t.source === "sample" || U.S.screen !== "book" || !sc) return;
+    const old = U.$("bookAll"), html = bookAllHtml(t);
+    if (!html) { old?.remove(); return; }
+    if (old) old.outerHTML = html; else (sc.querySelector(".steprow") || sc.firstElementChild).insertAdjacentHTML("afterend", html);
+    const el = U.$("bookAll"); U.harden(el);
+    el.querySelectorAll("[data-bkdo]").forEach(b => b.addEventListener("click", () => {
+      const r = bkList[+b.dataset.bk], k = b.dataset.bkdo, key = r.n + "|" + (r.di ?? ""), it = { n: r.n, s: r.s };
+      if (k === "go") { setTimeout(() => { bkAsk.add(key); if (r.s && !r.s.booked) { r.s.bookOpen = true; U.saveEdit(); } bookAll(key); }, 600); return; }
+      bkAsk.delete(key);
+      if (k === "yes") { setBooked(t, it, true); U.toast(`סימנתי ✓ על ${r.n}`); }
+      else if (k === "no") setBooked(t, it, false);
+      else { setBooked(t, it, null); U.toast("הורדתי את ה-✓. מסע לא מבטל הזמנות: אם צריך לבטל, עושים את זה אצל המקום."); }
+      bookAll(key);
+    }));
+    // after a change the focus stays on the same row (for a screen reader and the keyboard)
+    if (focus) { const i = bkList.findIndex(r => r.n + "|" + (r.di ?? "") === focus); el.querySelectorAll("li")[i]?.querySelector("button,a")?.focus({ preventScroll: true }); }
+  }
+
+  window.Masa.agent = { install(u) { U = u; const sc = u.$("screen"); if (sc) new MutationObserver(here).observe(sc, { childList: true }); here(); setInterval(() => U.S.screen === "plan" && showTip(), 6e4); document.addEventListener("visibilitychange", () => { if (!document.hidden && U.S.screen === "plan") setTimeout(showTip, 50); }); }, quick, status, nowTip, showTip, bookAll, _bookRows: bookRows, _mark: mark, _tourNow: tourNow, _bulk: bulk, _time: timeFromText, _reserve: (t, b) => reserveText(t, b), _phone: v => phoneOf(v), bar, bind, askBar, bindAskBar, askHere, guideMic, mic, micBtn, run, undo, options, chat, kml, chips: chipsOf, _state: A, _apply: apply, _candidates: candidates, _prompt: prompt, _system: SYSTEM };
 })();
