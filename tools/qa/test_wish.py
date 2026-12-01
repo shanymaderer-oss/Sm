@@ -145,6 +145,11 @@ async def main():
       ok=not t["wish"]["missed"] and any(want in n for n in names) and not (bad and any(bad in n for n in names))
       print("NAMED","ok " if ok else "BAD",city,txt,"->",names,t["wish"]["missed"])
       if not ok: FAILS.append(txt)
+    # 2026-12-01: "האקרופוליס" was its own place next to Wikivoyage's "Acropolis of Athens", so the trip went there twice in a row
+    t=await pg.evaluate("""async ([q,notes]) => await Masa.planner.build({ query:q, days:3, interests:["history"], budget:"בינוני", pace:"מאוזן", diet:"הכול", move:"walk", notes, start:"2026-12-01", people:2 }, ()=>{}, null)""",["אתונה","חייבים את האקרופוליס"])
+    acro=[s["name"] for d in t["days"] for s in d["stops"] if re.search(r"אקרופוליס|Acropolis|Ακρόπολ",(s.get("local") or "")+" "+s["name"]) and not re.search(r"Museum|Μουσείο|מוזיאון",(s.get("local") or "")+" "+s["name"])]
+    ok=len(acro)==1; print("ONCE","ok " if ok else "BAD","the Acropolis once in Athens ->",acro)
+    if not ok: FAILS.append("acropolis once")
     # 2026-11-12: Wikipedia articles about events (a famous concert, attacks, sieges) are not places: "קונצרט" in Vienna
     # matched "קונצרט השנה החדשה בווינה" and put a Brahms statue in the trip
     for city,txt,bad,want in [("וינה","רוצים לשמוע קונצרט של מוזיקה קלאסית בערב",["Brahms","קונצרט השנה"],None),
