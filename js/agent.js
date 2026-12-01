@@ -114,6 +114,7 @@
 
   function bind(t) {
     const el = U.$("agent"); if (!el) return;
+    homeNext(t);
     mic(U.$("agentMic"), U.$("agentIn"), v => ask(U.S.trip, v));
     const chips = chipsOf(t);
     el.querySelectorAll("[data-ach]").forEach(b => b.onclick = () => ask(U.S.trip, chips[+b.dataset.ach]));
@@ -964,5 +965,128 @@ Traveler is currently viewing: ${t.days[U.S.day].label}, stop ${U.S.stop + 1}: $
     if (focus) { const i = bkList.findIndex(r => r.n + "|" + (r.di ?? "") === focus); el.querySelectorAll("li")[i]?.querySelector("button,a")?.focus({ preventScroll: true }); }
   }
 
-  window.Masa.agent = { install(u) { U = u; const sc = u.$("screen"); if (sc) new MutationObserver(here).observe(sc, { childList: true }); here(); setInterval(() => U.S.screen === "plan" && showTip(), 6e4); document.addEventListener("visibilitychange", () => { if (!document.hidden && U.S.screen === "plan") setTimeout(showTip, 50); }); }, quick, status, nowTip, showTip, bookAll, _bookRows: bookRows, _mark: mark, _tourNow: tourNow, _bulk: bulk, _time: timeFromText, _reserve: (t, b) => reserveText(t, b), _phone: v => phoneOf(v), bar, bind, askBar, bindAskBar, askHere, guideMic, mic, micBtn, run, undo, options, chat, kml, chips: chipsOf, _state: A, _apply: apply, _candidates: candidates, _prompt: prompt, _system: SYSTEM };
+  /* ---------- a whole trip from one sentence on the home screen ----------
+     "4 ימים בפריז עם ילדים, פגישה ביום שני ב-10": the city, the days, the dates and who is coming are read here (the
+     wishes reader does the rest), the trip is built at once, and what needs the trip itself (a meeting, a reminder, a
+     table, a tour) is sent to the agent when the trip opens. A weekday ("ביום שני") is the date in the trip that falls on
+     it, and the answer says which day that is. Nothing is booked. */
+  const MONTHS = ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"];
+  const WDAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
+  const LATER = /(פגיש|תזכיר|סיור|שולחן|תזמינ|להזמין|מסעדה ל?ה?ערב|ארוחת ערב ב)/;
+  const HOME_KEY = "masa-home-ask";
+  const sget = k => { try { return JSON.parse(sessionStorage.getItem(k) || "null"); } catch { return null; } };
+  const sput = (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  /* a date they wrote: "מ-20.12", "ב-20/12/2026", "מה-20 בדצמבר"; a date already past is next year's */
+  function homeDate(q, now = new Date()) {
+    let m = q.match(/(?:^|[\sמבל-])(\d{1,2})[./](\d{1,2})(?:[./](\d{2,4}))?(?![\d:])/), d, mo, y;
+    if (m) { d = +m[1]; mo = +m[2] - 1; y = m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : null; }
+    else if ((m = q.match(new RegExp(`(?:^|[\\sמבל-])(\\d{1,2})\\s+(?:ב|ל)?(${MONTHS.join("|")})`)))) { d = +m[1]; mo = MONTHS.indexOf(m[2]); y = null; }
+    if (!m || mo < 0 || mo > 11 || d < 1 || d > 31) return null;
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    let x = new Date(y || now.getFullYear(), mo, d);
+    if (!y && x < today) x = new Date(now.getFullYear() + 1, mo, d);
+    return x < today ? null : { iso: ymd(x), date: x, m: m[0] };
+  }
+  function fromHome(text) {
+    const S = U.S, q = String(text || "").replace(/\s+/g, " ").trim().slice(0, 300);
+    const c = Masa.cities.findCity(q), D = window.MASA_DATA.DESTS.find(x => q.includes(x.he));
+    if (!c && !D) return false;
+    const he = c?.he || D.he;
+    // the parts for the trip itself, and the parts for the agent once the trip is there
+    const parts = q.split(/\s*[,;\n]\s*|\.\s+|\s+(?=ו?(?:יש לי |יש לנו |יש )?(?:פגיש|תזכיר))/).map(x => x.trim()).filter(Boolean);
+    const later = parts.filter(x => LATER.test(x)).map(x => x.replace(/^ו(?=\S)/, ""));
+    let wish = parts.filter(x => !LATER.test(x)).join(", ");
+    const dt = homeDate(wish);
+    if (dt) wish = wish.replace(dt.m, " ").replace(/\s(?:מ|מה|ב|החל)\s*$/, "");
+    // the city's name is not a wish ("בפריז", "לרומא")
+    for (const n of [he, c?.en, c?.local, D?.country, c?.country].filter(Boolean)) wish = wish.replace(new RegExp(`(^|[\\s,])[ובלמה]?${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=$|[\\s,.])`, "gi"), "$1");
+    wish = wish.replace(/(^|\s)(?:ל|ב|מ|של|ב-)(?=\s|$)/g, "$1").replace(/\s*,\s*(,\s*)+/g, ", ").replace(/^[\s,]+|[\s,]+$/g, "").replace(/\s{2,}/g, " ");
+    const w = Masa.intent.parse(wish), f = { ...S.form, mode: "auto", mine: [], minePick: {}, notes: wish, touched: new Set(), auto: {}, autoI: { add: [], drop: [] }, aiWish: null };
+    for (const k of ["days", "people", "budget", "pace", "diet", "mobility", "move"]) if (w[k] != null) f[k] = k === "people" ? Math.min(8, w[k]) : w[k];
+    if (w.days == null) { const n = /יומיים/.test(wish) ? 2 : /(?:^|\s)יום אחד|ליום(?=\s|$)/.test(wish) ? 1 : 0; if (n) f.days = n; }
+    f.interests = [...new Set([...(f.interests || []).filter(x => !w.drop.includes(x)), ...w.add])];
+    const ages = [(w.kids || /ילד|תינוק|פעוט/.test(wish)) && "kids", w.teens && "teens", w.senior && "senior"].filter(Boolean);
+    f.ages = ages.length ? ages : undefined;
+    if (dt) f.start = dt.iso;
+    // a weekday is the date in the trip that falls on it
+    const start = new Date(f.start + "T12:00"), notes = [];
+    const fix = later.map(x => x.replace(new RegExp(`(ב|ל)?יום (?:ה)?(${WDAYS.join("|")})(?![א-ת])`), (all, pre, wd) => {
+      const want = WDAYS.indexOf(wd);
+      for (let i = 0; i < f.days; i++) { const x2 = new Date(start); x2.setDate(x2.getDate() + i); if (x2.getDay() === want) { notes.push(`יום ${wd} (${dm(x2)}) הוא יום ${i + 1} בטיול`); return `${pre || "ב"}יום ${i + 1}`; } }
+      notes.push(`יום ${wd} לא נופל בתאריכי הטיול, אז את "${x}" לא הכנסתי`); return "\u0000";
+    })).filter(x => !x.includes("\u0000"));
+    const said = [`${f.days === 1 ? "יום אחד" : f.days === 2 ? "יומיים" : `${f.days} ימים`} ב${he}`, dt ? `מ-${dm(dt.date)}` : "", ...w.labels.filter(l => !/ימים|יום אחד/.test(l)).slice(0, 3)].filter(Boolean).join(", ");
+    sput(HOME_KEY, { city: he, said, later: fix, notes, at: Date.now() });
+    S.dest = D ? { ...D } : { q: c.he, he: c.he, lat: c.lat, lng: c.lng };
+    S.form = f;
+    U.planner.prefetch(S.dest.q);
+    U.track("home_sentence", c?.slug || he, f.days);
+    U.build();
+    return true;
+  }
+  /* the trip from the sentence is open: say what was understood, then do the rest (once the places have loaded) */
+  function homeNext(t) {
+    const h = sget(HOME_KEY);
+    if (!h || h.city !== t.city || Date.now() - h.at > 6e5) return;
+    sput(HOME_KEY, null);
+    const extra = h.notes.length ? ` ${h.notes.join(". ")}.` : "";
+    A.say = `בניתי לכם ${h.said}.${extra}${h.later.length ? ` עכשיו אני מכניס גם: ${h.later.join(", ")}.` : " רוצים לשנות משהו? כתבו לי."}`;
+    A.closed = false; setTimeout(refresh, 0);
+    if (!h.later.length) return;
+    const text = h.later.join(". ");
+    if (!U.ai.enabled() && !TOUR_Q.test(text)) { A.say = `בניתי לכם ${h.said}.${extra} את "${text}" אכניס כשהמדריך החכם יהיה זמין: כתבו לי את זה שוב בעוד רגע.`; return; }
+    let n = 0;
+    // the answer keeps what was understood before it, so they see the whole picture in one place
+    const go = () => { if (U.S.trip !== t) return; if ((t.pending || A.busy) && n++ < 40) return setTimeout(go, 500);
+      ask(t, text).then(() => { if (U.S.trip === t && A.say && !A.busy) { A.say = `בניתי לכם ${h.said}.${extra} ${A.say}`; refresh(); } }); };
+    setTimeout(go, 300);
+  }
+
+  async function tripImage(t, cityColor, totalWalk) {
+    const { DAYC } = window.MASA_DATA;
+    const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
+    const x = c.getContext("2d"), css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+    const col = cityColor(t.city), bg = css(col.bg.slice(4, -1)) || "#d62862", ink = col.ink, navy = "#1a2150";
+    try { await Promise.all(["700 90px Fredoka", "600 40px Fredoka", "500 34px 'IBM Plex Sans Hebrew'"].map(f => document.fonts.load(f, "אבג abc"))); } catch {}
+    x.fillStyle = bg; x.fillRect(0, 0, W, H);
+    // sticker-like circles in the background
+    x.fillStyle = "rgba(255,255,255,.14)"; [[120, 160, 140], [990, 1240, 190], [960, 120, 70]].forEach(([cx, cy, r]) => { x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); });
+    x.direction = "rtl"; x.textAlign = "right";
+    x.fillStyle = ink; x.font = "600 42px Fredoka, sans-serif"; x.fillText(t.country || "", W - 90, 150);
+    x.font = "700 104px Fredoka, sans-serif"; x.fillText(`${t.days.length === 1 ? "יום אחד" : t.days.length + " ימים"} ב${t.city}`, W - 90, 260, W - 180);
+    // the ticket
+    const tx = 70, ty = 330, tw = W - 140, th = 860, r = 40;
+    x.fillStyle = "#fff"; x.beginPath(); x.roundRect(tx, ty, tw, th, r); x.fill();
+    const stubY = ty + th - 170;
+    x.fillStyle = bg; [tx, tx + tw].forEach(cx => { x.beginPath(); x.arc(cx, stubY, 26, 0, 7); x.fill(); });
+    x.strokeStyle = "#c9d2ea"; x.lineWidth = 4; x.setLineDash([16, 14]); x.beginPath(); x.moveTo(tx + 40, stubY); x.lineTo(tx + tw - 40, stubY); x.stroke(); x.setLineDash([]);
+    let y = ty + 90;
+    const days = t.days.slice(0, 4), HEAD = 46, ROW = 40, GAP = 18;
+    const per = Math.max(1, Math.min(4, Math.floor(((stubY - 40 - y) / days.length - HEAD - GAP) / ROW)));
+    days.forEach((d, i) => {
+      x.fillStyle = css(DAYC[i % 5]) || bg; x.beginPath(); x.arc(tx + tw - 70, y - 14, 26, 0, 7); x.fill();
+      x.fillStyle = "#fff"; x.textAlign = "center"; x.font = "700 30px Fredoka, sans-serif"; x.fillText(String(i + 1), tx + tw - 70, y - 4); x.textAlign = "right";
+      x.fillStyle = navy; x.font = "600 40px Fredoka, sans-serif"; x.fillText(d.label || `יום ${i + 1}`, tx + tw - 115, y, tw - 200);
+      y += HEAD;
+      d.stops.filter(s => !s.isHotel && !["breakfast", "treat"].includes(s.meal)).slice(0, per).forEach(s => {
+        x.textAlign = "right"; x.direction = "rtl"; x.font = "500 33px 'IBM Plex Sans Hebrew', sans-serif"; x.fillStyle = "#3a426e"; x.fillText(s.name, tx + tw - 115, y, tw - 330);
+        if (s.time) { x.textAlign = "left"; x.direction = "ltr"; x.font = "600 30px Fredoka, sans-serif"; x.fillStyle = "#8a92b5"; x.fillText(s.time, tx + 60, y); }
+        y += ROW;
+      });
+      x.textAlign = "right"; x.direction = "rtl";
+      y += GAP;
+    });
+    const all = t.days.flatMap(d => d.stops);
+    const stat = [[String(all.length), "תחנות"], [totalWalk(t).toFixed(1), "ק״מ הליכה"], [String(all.filter(s => s.booking?.needed).length), "להזמין מראש"]];
+    stat.forEach(([n, l], i) => {
+      const cx = tx + tw - (tw / 3) * (i + .5);
+      x.textAlign = "center"; x.fillStyle = navy; x.font = "700 64px Fredoka, sans-serif"; x.fillText(n, cx, stubY + 88);
+      x.font = "500 28px 'IBM Plex Sans Hebrew', sans-serif"; x.fillStyle = "#5b6488"; x.fillText(l, cx, stubY + 130);
+    });
+    x.textAlign = "right"; x.fillStyle = ink; x.font = "700 56px Fredoka, sans-serif"; x.fillText("מסע", W - 90, H - 70);
+    x.font = "500 30px 'IBM Plex Sans Hebrew', sans-serif"; x.textAlign = "left"; x.direction = "ltr"; x.fillText("shanymaderer-oss.github.io/Sm", 90, H - 78);
+    return await new Promise(res => c.toBlob(res, "image/png"));
+  }
+
+  window.Masa.agent = { install(u) { U = u; const sc = u.$("screen"); if (sc) new MutationObserver(here).observe(sc, { childList: true }); here(); setInterval(() => U.S.screen === "plan" && showTip(), 6e4); document.addEventListener("visibilitychange", () => { if (!document.hidden && U.S.screen === "plan") setTimeout(showTip, 50); }); }, fromHome, img: tripImage, _homeDate: homeDate, quick, status, nowTip, showTip, bookAll, _bookRows: bookRows, _mark: mark, _tourNow: tourNow, _bulk: bulk, _time: timeFromText, _reserve: (t, b) => reserveText(t, b), _phone: v => phoneOf(v), bar, bind, askBar, bindAskBar, askHere, guideMic, mic, micBtn, run, undo, options, chat, kml, chips: chipsOf, _state: A, _apply: apply, _candidates: candidates, _prompt: prompt, _system: SYSTEM };
 })();

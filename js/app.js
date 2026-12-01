@@ -582,7 +582,7 @@ SCREENS.home = {
   view() {
     const saved = savedTrips();
     return `<div class="screen">
-    <div><h1>לאן נוסעים?</h1><p class="lead" style="margin-top:6px">כתבו עיר, או לחצו על אחת מהנקודות במפה.</p></div>
+    <div><h1>לאן נוסעים?</h1><p class="lead" style="margin-top:6px">כתבו עיר, או משפט שלם, למשל: 4 ימים בפריז עם ילדים. אפשר גם ללחוץ על נקודה במפה.</p></div>
     <form class="search" id="destForm">${ic("search")}<input id="destInput" type="text" placeholder="עיר ומדינה, למשל ליסבון, פורטוגל" value="${esc(S.dest?.q || "")}" aria-label="יעד" autocomplete="off"><button class="btn" type="submit">המשך</button></form>
     <div class="status" id="destStatus"></div>
     ${cloud.configured() && cloud.pendingInvite() && cloud.state.status !== "in" ? `<div class="card invitecard"><h2>${ic("users")} הוזמנתם לטיול משותף</h2><p>כדי לראות את הטיול ולתכנן אותו יחד, מתחברים עם Google.</p><button type="button" class="btn block" id="inviteIn">התחברות עם Google</button></div>` : ""}
@@ -603,11 +603,7 @@ SCREENS.home = {
       e.preventDefault();
       const v = $("destInput").value.trim();
       if (!v) { $("destStatus").textContent = "כתבו לאן אתם נוסעים כדי להמשיך."; $("destInput").focus(); return; }
-      const known = DESTS.find(d => v.includes(d.he));
-      S.dest = known || { q: v, he: v.split(",")[0].trim() };
-      if (known) flyCenter(known, 11);
-      planner.prefetch(S.dest.q);
-      startJourney();
+      toDest(v);
     };
     $("sampleBtn").onclick = loadSample;
     $("homeFb") && ($("homeFb").onclick = openFeedback);
@@ -629,7 +625,7 @@ const loadAgent = () => agentLoad || (agentLoad = new Promise(res => {
   const el = document.createElement("script"); el.src = "js/min/agent.js"; el.onload = el.onerror = () => res(); document.head.append(el);
 }));
 const useAgent = () => loadAgent().then(() => {
-  if (Masa.agent && !agentIn) { Masa.agent.install({ S, $, esc, ic, ai, km, hasXY, planner, track, toast, richText, renderMap, rerenderKeepScroll, saveEdit, stopFrom, replaceAt, localAnswer, bindGuideActs, act, HOTEL_KINDS, svc, tripDates, addPlace, gmPlace, partnerUrl, safeUrl, FRESH_Q, go, ask, harden, nowInfo }); agentIn = true; }
+  if (Masa.agent && !agentIn) { Masa.agent.install({ S, $, esc, ic, ai, km, hasXY, planner, track, toast, richText, renderMap, rerenderKeepScroll, saveEdit, stopFrom, replaceAt, localAnswer, bindGuideActs, act, HOTEL_KINDS, svc, tripDates, addPlace, gmPlace, partnerUrl, safeUrl, FRESH_Q, go, ask, harden, nowInfo, build }); agentIn = true; }
   return agentIn ? Masa.agent : null;
 });
 /* the agent's bar sits at the bottom of the route, always in reach */
@@ -2289,11 +2285,20 @@ $("gsearch").onsubmit = e => {
     go("list");
     return;
   }
+  toDest(v);
+};
+/* a city, or a whole sentence ("4 ימים בפריז עם ילדים, פגישה ביום שני ב-10"): the agent reads it and builds the trip */
+function toDest(v) {
+  if (/\d|ימים|יום|שבוע|סופ|\sעם\s|פגיש/.test(v)) return useAgent().then(A => A?.fromHome(v) || toCity(v));
+  toCity(v);
+}
+function toCity(v) {
   const known = DESTS.find(d => v.includes(d.he));
   S.dest = known || { q: v, he: v.split(",")[0].trim() };
   if (known) flyCenter(known, 11);
+  planner.prefetch(S.dest.q);
   startJourney();
-};
+}
 
 /* ================= broker links: one tap to the site that books it ================= */
 const cityName = () => S.trip?.cityEn || S.trip?.cityLocal || "";
@@ -2772,50 +2777,8 @@ function tripData(t) {
 }
 /* the trip as a picture to send or post: a boarding pass in the city's color with the best stops of each day.
    Drawn here in the browser; nothing is uploaded. Shared with the trip's link when the phone allows it. */
-async function tripImage(t) {
-  const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
-  const x = c.getContext("2d"), css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-  const col = cityColor(t.city), bg = css(col.bg.slice(4, -1)) || "#d62862", ink = col.ink, navy = "#1a2150";
-  try { await Promise.all(["700 90px Fredoka", "600 40px Fredoka", "500 34px 'IBM Plex Sans Hebrew'"].map(f => document.fonts.load(f, "אבג abc"))); } catch {}
-  x.fillStyle = bg; x.fillRect(0, 0, W, H);
-  // sticker-like circles in the background
-  x.fillStyle = "rgba(255,255,255,.14)"; [[120, 160, 140], [990, 1240, 190], [960, 120, 70]].forEach(([cx, cy, r]) => { x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); });
-  x.direction = "rtl"; x.textAlign = "right";
-  x.fillStyle = ink; x.font = "600 42px Fredoka, sans-serif"; x.fillText(t.country || "", W - 90, 150);
-  x.font = "700 104px Fredoka, sans-serif"; x.fillText(`${t.days.length === 1 ? "יום אחד" : t.days.length + " ימים"} ב${t.city}`, W - 90, 260, W - 180);
-  // the ticket
-  const tx = 70, ty = 330, tw = W - 140, th = 860, r = 40;
-  x.fillStyle = "#fff"; x.beginPath(); x.roundRect(tx, ty, tw, th, r); x.fill();
-  const stubY = ty + th - 170;
-  x.fillStyle = bg; [tx, tx + tw].forEach(cx => { x.beginPath(); x.arc(cx, stubY, 26, 0, 7); x.fill(); });
-  x.strokeStyle = "#c9d2ea"; x.lineWidth = 4; x.setLineDash([16, 14]); x.beginPath(); x.moveTo(tx + 40, stubY); x.lineTo(tx + tw - 40, stubY); x.stroke(); x.setLineDash([]);
-  let y = ty + 90;
-  const days = t.days.slice(0, 4), HEAD = 46, ROW = 40, GAP = 18;
-  const per = Math.max(1, Math.min(4, Math.floor(((stubY - 40 - y) / days.length - HEAD - GAP) / ROW)));
-  days.forEach((d, i) => {
-    x.fillStyle = css(DAYC[i % 5]) || bg; x.beginPath(); x.arc(tx + tw - 70, y - 14, 26, 0, 7); x.fill();
-    x.fillStyle = "#fff"; x.textAlign = "center"; x.font = "700 30px Fredoka, sans-serif"; x.fillText(String(i + 1), tx + tw - 70, y - 4); x.textAlign = "right";
-    x.fillStyle = navy; x.font = "600 40px Fredoka, sans-serif"; x.fillText(d.label || `יום ${i + 1}`, tx + tw - 115, y, tw - 200);
-    y += HEAD;
-    d.stops.filter(s => !s.isHotel && !["breakfast", "treat"].includes(s.meal)).slice(0, per).forEach(s => {
-      x.textAlign = "right"; x.direction = "rtl"; x.font = "500 33px 'IBM Plex Sans Hebrew', sans-serif"; x.fillStyle = "#3a426e"; x.fillText(s.name, tx + tw - 115, y, tw - 330);
-      if (s.time) { x.textAlign = "left"; x.direction = "ltr"; x.font = "600 30px Fredoka, sans-serif"; x.fillStyle = "#8a92b5"; x.fillText(s.time, tx + 60, y); }
-      y += ROW;
-    });
-    x.textAlign = "right"; x.direction = "rtl";
-    y += GAP;
-  });
-  const all = t.days.flatMap(d => d.stops);
-  const stat = [[String(all.length), "תחנות"], [totalWalk(t).toFixed(1), "ק״מ הליכה"], [String(all.filter(s => s.booking?.needed).length), "להזמין מראש"]];
-  stat.forEach(([n, l], i) => {
-    const cx = tx + tw - (tw / 3) * (i + .5);
-    x.textAlign = "center"; x.fillStyle = navy; x.font = "700 64px Fredoka, sans-serif"; x.fillText(n, cx, stubY + 88);
-    x.font = "500 28px 'IBM Plex Sans Hebrew', sans-serif"; x.fillStyle = "#5b6488"; x.fillText(l, cx, stubY + 130);
-  });
-  x.textAlign = "right"; x.fillStyle = ink; x.font = "700 56px Fredoka, sans-serif"; x.fillText("מסע", W - 90, H - 70);
-  x.font = "500 30px 'IBM Plex Sans Hebrew', sans-serif"; x.textAlign = "left"; x.direction = "ltr"; x.fillText("shanymaderer-oss.github.io/Sm", 90, H - 78);
-  return await new Promise(res => c.toBlob(res, "image/png"));
-}
+/* the picture of the trip is drawn in js/agent.js (loaded later) */
+const tripImage = t => useAgent().then(A => A?.img(t, cityColor, totalWalk));
 async function shareTripImage(t) {
   toast("מכינים תמונה של הטיול…");
   let blob; try { blob = await tripImage(t); } catch { blob = null; }
