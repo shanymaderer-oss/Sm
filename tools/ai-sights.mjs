@@ -72,7 +72,9 @@ async function city(c) {
     await sleep(4500);
   }
   mkdirSync("data/sights", { recursive: true });
-  writeFileSync(`data/sights/${c.slug}.json`, JSON.stringify({ v: PICKS_V, at: new Date().toISOString().slice(0, 10), s: out }));
+  // hand fixes ("fix": closed baths, a grade the model got wrong) survive a new run
+  let fix; try { fix = JSON.parse(readFileSync(`data/sights/${c.slug}.json`, "utf8")).fix; } catch {}
+  writeFileSync(`data/sights/${c.slug}.json`, JSON.stringify({ v: PICKS_V, at: new Date().toISOString().slice(0, 10), s: out, ...(fix ? { fix } : {}) }));
   return { s: out, n: list.length };
 }
 

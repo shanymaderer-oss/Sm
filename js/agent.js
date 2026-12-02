@@ -29,7 +29,15 @@
     return out.slice(0, 4);
   }
 
-  const reset = t => { if (A.tripId !== t.id) Object.assign(A, { say: "", chips: null, undo: null, acts: null, closed: false, tripId: t.id }); };
+  // a trip built a moment ago: the assistant says hello once, so travelers know they can just ask it to change things
+  // (2.12: of 38 visitors from Facebook, 27 built a trip and almost none wrote to the assistant)
+  const HI = "הטיול מוכן! אני העוזר של הטיול. כתבו לי מה לשנות, ואני אסדר את המסלול בעצמי: להחליף מקום, להוסיף מסעדה טובה, לקצר יום או לשבץ פגישה. אפשר גם ללחוץ על הצעה למטה.";
+  const reset = t => {
+    if (A.tripId === t.id) return;
+    const fresh = !t.agentHi && t.createdAt && Date.now() - t.createdAt < 30 * 60e3 && !(U.S.chatLog || []).length;
+    if (fresh) t.agentHi = 1;
+    Object.assign(A, { say: fresh ? HI : "", chips: null, undo: null, acts: null, closed: false, tripId: t.id, hi: fresh });
+  };
   const chipsOf = t => { reset(t); return A.chips || startChips(t); };
 
   /* the bar at the bottom of the route: the last answer, suggestions to tap, and a box to write in */

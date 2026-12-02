@@ -66,6 +66,8 @@ Masa.planner = (() => {
     if (tu === "museum") return "museum";
     if (tu === "gallery") return "gallery";
     if (tu === "zoo" || tu === "aquarium") return "zoo";
+    // a thermal bath tagged as a water park (Budapest's Széchenyi) is a sight to visit, not a children's water park
+    if (t.leisure === "water_park" && tu === "attraction" && BATH(t)) return "attraction";
     if (tu === "theme_park" || t.leisure === "water_park") return "themepark";
     if (tu === "viewpoint") return "view";
     if (a === "place_of_worship" || /^(church|monastery)$/.test(t.historic || "")) return "church";
@@ -312,7 +314,7 @@ Masa.planner = (() => {
       p.dist = km(geo, p);
       if (PK[p.id]) p.pick = PK[p.id]; // a restaurant the smart guide knows to be good (tools/ai-picks.mjs)
       const g = SG[p.id]; // the smart guide's grade of a sight (tools/ai-sights.mjs): must / good / skip, minutes, a tip
-      if (Array.isArray(g)) { p.grade = g[0]; if (g[1] >= 10 && g[1] <= 240) p.gradeMin = g[1]; if (g[2]) p.gradeTip = String(g[2]).slice(0, 110); }
+      if (Array.isArray(g)) { p.grade = g[0]; if (g[0] === "closed" && g[2]) p.closedWhy = String(g[2]).slice(0, 110); if (g[1] >= 10 && g[1] <= 240) p.gradeMin = g[1]; if (g[2]) p.gradeTip = String(g[2]).slice(0, 110); }
       if (p.wikidata && F.n?.[p.wikidata] != null) p.fame = F.n[p.wikidata];
       if (p.wikidata && F.he?.[p.wikidata] && !p._he) p._he = F.he[p.wikidata];
     });
@@ -346,6 +348,7 @@ Masa.planner = (() => {
     if (p.grade === "must") { q += 7; sig.push("חובה לראות"); }
     else if (p.grade === "good") q += 2.5;
     else if (p.grade === "skip") q -= 6;
+    else if (p.grade === "closed") q -= 80; // closed for years or for renovation (a hand fix in data/sights/<city>.json "fix")
     if (p.pick === "fine") { q += 5; sig.push("מסעדה מוערכת במיוחד"); if (budget === "חסכוני") q -= 5; }
     else if (p.pick === "good") { q += 4; sig.push("מסעדה מוכרת וטובה"); }
     if (p.wikidata) { q += 2.5; if (p.cat === "food" || p.cat === "night" || p.cat === "shopping") sig.push("מקום מוכר"); }
@@ -353,7 +356,8 @@ Masa.planner = (() => {
     if (p.hasHe) q += 2.5;
     if (p.wikiBonus) q += p.wikiBonus;
     // a plaque or a statue of a famous person borrows that person's fame: it is not a sight to plan a day around
-    const minor = /^(memorial|wayside_shrine|wayside_cross|boundary_stone|milestone|stone|marker)$/.test(p.historic || "");
+    // (a memorial known in its own right, like the Shoes on the Danube Bank, is not minor)
+    const minor = /^(memorial|wayside_shrine|wayside_cross|boundary_stone|milestone|stone|marker)$/.test(p.historic || "") && (p.fame || 0) < 20;
     if (minor) q -= 4;
     if (p.fame && !minor) { q += Math.min(12, p.fame / 6); if (p.fame >= 50 && !["food", "night", "shopping", "sleep"].includes(p.cat)) sig.push("מהמקומות המפורסמים בעיר"); }
     if (p.heritage) q += 1;
@@ -1070,7 +1074,7 @@ Masa.planner = (() => {
   const READY = {};
   // the city's places, and the restaurants the smart guide knows to be good (data/picks, made by tools/ai-picks.mjs; optional)
   const readyCity = slug => READY[slug] || (READY[slug] = Promise.all([svc.getJSON(`data/cities/${slug}.json`, {}, 15000), svc.getJSON(`data/picks/${slug}.json`, {}, 8000).catch(() => null), svc.getJSON(`data/sights/${slug}.json`, {}, 8000).catch(() => null)])
-    .then(([d, pk, sg]) => { if (!d?.els?.length) throw new Error("empty"); if (pk?.picks && typeof pk.picks === "object") d.picks = pk.picks; if (sg?.s && typeof sg.s === "object") d.sights = sg.s; return d; }).catch(e => { delete READY[slug]; throw e; }));
+    .then(([d, pk, sg]) => { if (!d?.els?.length) throw new Error("empty"); if (pk?.picks && typeof pk.picks === "object") d.picks = pk.picks; if (sg?.s && typeof sg.s === "object") d.sights = { ...sg.s, ...(sg.fix && typeof sg.fix === "object" ? sg.fix : {}) }; return d; }).catch(e => { delete READY[slug]; throw e; }));
   /* start loading while the traveler is still choosing (called when a destination is picked) */
   const prefetch = q => { const c = CITIES.findCity(q || ""); if (c) readyCity(c.slug).catch(() => {}); loadTA(); };
   let HEN = null;
@@ -1313,12 +1317,16 @@ Masa.planner = (() => {
     /* the same landmark often appears twice (the Colosseum as a building and as a site, "Prague Castle" and "Pražský hrad"):
        once one is in the trip, its twins are out */
     const SIGHTY = new Set(["sight", "church", "attraction", "museum", "view", "square", "bridge", "park", "gallery"]);
+    const twinKind = k => ["attraction", "sight", "view"].includes(k) ? "sight" : k;
     const markTwins = x => {
       if (!SIGHTY.has(x.kind)) return;
       for (const p of pool) {
         if (used.has(p.id) || !SIGHTY.has(p.kind) || p.picked || (p.userMust && !(x.userMust && similar(p.local, x.local)))) continue;
         const d = km(x, p);
-        if (d < 0.12 || (d < 0.45 && (p.fame || 0) >= 25 && (x.fame || 0) >= 25) || (d < 1 && similar(p.local, x.local))) used.add(p.id);
+        // two famous places close together are twins only when they are the same sort of place: Budapest's Opera is not
+        // a twin of the Basilica 400 m away (closer than 200 m they still are: St Peter's and the Apostolic Palace; and a place the traveler named takes its
+        // twins whatever their sort: Wikivoyage's "Acropolis of Athens" is filed as a church)
+        if (d < 0.12 || (d < 0.45 && (p.fame || 0) >= 25 && (x.fame || 0) >= 25 && (d < 0.2 || x.userMust || p.userMust || twinKind(p.kind) === twinKind(x.kind))) || (d < 1 && similar(p.local, x.local))) used.add(p.id);
       }
     };
     anchors.forEach(markTwins);
