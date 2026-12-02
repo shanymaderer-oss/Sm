@@ -939,7 +939,8 @@ const buildErr = code => ({
    Both go straight to our Firestore with its REST API (no extra code is loaded). Counts carry only what happened, the
    city and a small number: no user, no device id, no cookie. Do-Not-Track or the switch in settings turns counts off. */
 const STATS_KEY = "masa-nostats";
-const statsOff = () => navigator.doNotTrack === "1" || !!store.get(STATS_KEY, false);
+// the owner's own devices (any browser she ever signed in on as the owner) are not counted
+const statsOff = () => navigator.doNotTrack === "1" || !!store.get(STATS_KEY, false) || !!store.get("masa-own-device", false);
 async function fsCreate(col, fields) {
   const C = window.MASA_CLOUD;
   if (!C?.projectId || !C.apiKey) throw new Error("no cloud");
@@ -2943,6 +2944,7 @@ cloud.init({
   }
 });
 cloud.on(st => {
+  if (st.status === "in" && cloud.isOwner?.()) store.set("masa-own-device", true);
   if (st.status === "in") track("signin", null, null, "signin");
   if (st.status === "in" && resumeBuild(true)) return;
   if (st.error && st.status !== "loading" && sget("masa-pending-build") && resumeBuild(false)) { st.error = null; return; }
