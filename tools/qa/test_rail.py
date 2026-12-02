@@ -53,7 +53,15 @@ async def main():
         await pg.click("#buildBtn"); await pg.wait_for_selector(".triphero", timeout=25000); await pg.wait_for_timeout(800)
         # on foot: a close stop is just walking; a farther one lists the ways to get there with the easiest marked
         await pg.wait_for_timeout(2500)
-        legs = await pg.evaluate("""[...document.querySelectorAll('.leg')].map(x => ({ t: x.innerText, min: +((x.innerText.match(/(\\d+) דק׳ הליכה/) || [])[1] || 0), ways: !!x.querySelector('.ways'), best: x.querySelectorAll('.tag.new').length, ride: !!x.querySelector('.ride') }))""")
+        LEGS = """[...document.querySelectorAll('.leg')].map(x => ({ t: x.innerText, min: +((x.innerText.match(/(\\d+) דק׳ הליכה/) || [])[1] || 0), ways: !!x.querySelector('.ways'), best: x.querySelectorAll('.tag.new').length, ride: !!x.querySelector('.ride') }))"""
+        legs = await pg.evaluate(LEGS)
+        # the trip changes with the weekly city data: look at the other days too, so the check needs one far leg anywhere in the trip
+        ntabs = await pg.locator(".daytab").count()
+        for i in range(1, ntabs):
+            if any(l["min"] > 15 for l in legs): break
+            await pg.click(f".daytab >> nth={i}"); await pg.wait_for_timeout(2500)
+            legs += await pg.evaluate(LEGS)
+        if ntabs > 1: await pg.click(".daytab >> nth=0"); await pg.wait_for_timeout(800)
         print("legs on foot:", [(l["min"], l["ways"], l["best"], l["ride"]) for l in legs])
         check(all(not l["ways"] for l in legs if 0 < l["min"] <= 15), "a stop in the same area: walking only, no list")
         check(any(l["ways"] for l in legs), "a farther stop lists the ways to get there")
