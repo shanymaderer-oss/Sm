@@ -151,6 +151,7 @@ Change the trip to do what they asked, as a great local guide would:
 - "say" must match the actions exactly: never say you changed something you did not put in "actions". A place already in the trip cannot be added.
 - A lighter or calmer day, or less walking: remove one or two of its least important sights, or replace far ones with near ones.
 - Keep breakfast/lunch/dinner stops unless they ask about food; to change a meal, replace it with another eating place near it.
+- A stop marked "closed at that hour" is closed then by its opening hours: when they ask to fix, arrange or check a day, replace it with an open place like it near by or move it to another day, and say why. Never remove or replace a stop marked "booked" unless they ask.
 - Keep stops marked "asked" unless they ask to remove them. Add places to the day they are near. At most 6 actions, or up to 12 when they ask to change a whole day, all the meals or the whole trip (then change everything that does not fit, and keep meals, fixed hours and stops marked \"asked\").
 - Be decisive, like a personal assistant who knows the city: when what they write means the plan should change (they are tired, it rains, they are late, they want something else, "תסדר לי", "מה כדאי עכשיו", "תשנה"), make the change yourself in "actions" and tell them what you did. Do not ask them to choose and do not tell them how to do it; they can undo.
 - If they only ask a question (history, how to get somewhere, what is good to eat, prices, tips), answer it fully in "say" (up to about 120 words, concrete, with real place names and their local names in parentheses) and give no actions, unless a change clearly helps. If nothing in the lists fits a change, say so (for a place not in the lists, suggest searching it in the search bar).
@@ -169,14 +170,22 @@ Answer with one JSON object: {"say":"...","actions":[...],"chips":["...","...","
     actions: { type: "ARRAY", items: { type: "OBJECT", properties: { do: { type: "STRING", enum: ["remove", "move", "add", "replace", "appt", "remind", "tour"] }, time: { type: "STRING" }, minutes: { type: "NUMBER" }, title: { type: "STRING" }, where: { type: "STRING" }, text: { type: "STRING" }, date: { type: "STRING" }, party: { type: "NUMBER" }, stop: { type: "STRING" }, place: { type: "STRING" }, day: { type: "INTEGER" } }, required: ["do"] } },
     chips: { type: "ARRAY", items: { type: "STRING" } } }, required: ["say", "actions", "chips"], propertyOrdering: ["say", "actions", "chips"] };
   const short = n => String(n).slice(0, 48);
+  // a stop the opening hours say is closed at its planned hour on its day (unknown hours: not closed)
+  const shutAt = (t, di, s) => { const a = hm(s.time); if (!s.hours || a == null || s.at != null || s.meal) return false; try { return shut(s.hours, tripAt(t, di, a)); } catch { return false; } };
   function prompt(t, text, cands) {
     const date = di => { try { const x = new Date(U.tripDates(t).start); x.setDate(x.getDate() + di); return x.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "numeric" }) + ", "; } catch { return ""; } };
     const days = t.days.map((d, di) => `Day ${di + 1} (${date(di)}${walk(d).toFixed(1)} km walking): ` + d.stops.map((s, i) =>
-      `s${di + 1}.${i + 1} ${s.time ? s.time + " " : ""}${short(nameOf(s))} [${s.at != null ? "appointment" : s.meal ? "meal:" + s.meal : s.kind || s.cat}${s.asked ? ",asked" : ""}]`).join("; ")).join("\n");
+      `s${di + 1}.${i + 1} ${s.time ? s.time + " " : ""}${short(nameOf(s))} [${s.at != null ? "appointment" : s.meal ? "meal:" + s.meal : s.kind || s.cat}${s.asked ? ",asked" : ""}${shutAt(t, di, s) ? ",closed at that hour" : ""}${s.booked ? ",booked" : ""}]`).join("; ")).join("\n");
     // the last turns of the chat, so "and also…" or "not that one" make sense (short, and only text)
     const log = (U.S.chatLog || []).slice(-7, -1).filter(m => m.t && m.t !== "חושב…" && m.t !== "מסדרים את המסלול…")
       .map(m => `${m.r === "me" ? "traveler" : "you"}: ${String(m.t).replace(/\s+/g, " ").slice(0, 160)}`).join("\n");
-    const now = U.S.me ? `\nTheir live location now: ${(+U.S.me.lat).toFixed(4)},${(+U.S.me.lng).toFixed(4)}.` : "";
+    let now = U.S.me ? `\nTheir live location now: ${(+U.S.me.lat).toFixed(4)},${(+U.S.me.lng).toFixed(4)}.` : "";
+    // during the trip: the clock and the rain of today's next hours, so the change fits the weather
+    let x = null; try { x = U.nowInfo && U.nowInfo(t); } catch {}
+    if (x && x.now) {
+      const wet = rainHours(t, x.now), hrs = wet ? [...wet.keys()].filter(h => h * 60 + 59 >= x.N).sort((a, b) => a - b) : [];
+      now += `\nNow it is ${fmtHM(x.N)} on day ${x.di + 1}.${wet ? hrs.length ? ` Rain likely today at ${hrs.slice(0, 6).map(h => fmtHM(h * 60)).join(", ")} (up to ${Math.max(...hrs.map(h => wet.get(h)))}%): for changes in those hours prefer indoor places (museum, gallery, market, church).` : " No rain expected in the next hours." : ""}`;
+    }
     const head = `City: ${t.cityEn || t.city}, ${t.country || ""}. ${t.days.length} days, moving by ${t.opts?.move || "walk"}.${t.opts?.ages?.length ? ` Travelers' ages: ${t.opts.ages.join(", ")} (baby 0-3, kids 4-12, teens 13-30, adults 30-60, senior 60+): fit every suggestion to them.` : ""} Today on their screen: day ${(U.S.day || 0) + 1}.${now}\nTHE TRIP:\n${days}\n${log ? `EARLIER IN THIS CHAT:\n${log}\n` : ""}THE TRAVELER WROTE (Hebrew): """${String(text).slice(0, 300)}"""\nPLACES:\n`;
     // the places fill what is left of the message (the guide server keeps 6000 characters of it)
     let out = head, n = 0;
@@ -798,12 +807,96 @@ Traveler is currently viewing: ${t.days[U.S.day].label}, stop ${U.S.stop + 1}: $
   const about = m => m < 60 ? `כ-${m} דק׳` : `כ${m < 120 ? "שעה" : m < 180 ? "שעתיים" : `-${Math.floor(m / 60)} שעות`}${m % 60 >= 10 ? ` ו-${m % 60} דק׳` : ""}`;
   const to_ = n => /^[\u0590-\u05ff]/.test(n) ? "ל" : "ל-";
   const walkMin = (a, b) => Math.max(1, Math.round(U.km(a, b) * 1.25 / 4.8 * 60));
+  /* ---------- weather and opening hours in the decisions ----------
+     The rain of the next hours (open-meteo, hourly, the city's own clock) and the opening hours of the stops still ahead
+     today: rain on an outdoor stop → an indoor place of the city near it, at the same hour; a stop that is closed at its
+     planned hour → an open place like it near by, or tomorrow. One tap does it, one tap undoes it. Places only from the
+     city's lists; a stop with a booking, a fixed hour or that they asked for is never swapped. */
+  const wxH = {};
+  function rainHours(t, now) {
+    const k = (+t.lat).toFixed(2) + "," + (+t.lng).toFixed(2), c = wxH[k];
+    if ((!c || Date.now() - c.at > 18e5) && !(c && c.busy) && navigator.onLine !== false && U.svc?.getJSON && U.hasXY(t)) {
+      wxH[k] = Object.assign(c || {}, { busy: true });
+      U.svc.getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${(+t.lat).toFixed(3)}&longitude=${(+t.lng).toFixed(3)}&hourly=precipitation_probability,weather_code&timezone=auto&forecast_days=2`, {}, 10000)
+        .then(j => { const h = j.hourly || {}; wxH[k] = { at: Date.now(), h: (h.time || []).map((x, i) => ({ x: String(x).slice(0, 13), p: +h.precipitation_probability?.[i] || 0, c: +h.weather_code?.[i] || 0 })) }; if (U.S.trip === t && U.S.screen === "plan") showTip(); })
+        .catch(() => { wxH[k] = { at: Date.now() - 12e5, h: c?.h || [] }; });
+    }
+    if (!c?.h?.length || !now) return null;
+    const day = ymd(now), wet = new Map();
+    for (const o of c.h) if (o.x.slice(0, 10) === day && (o.p >= 60 || (o.c >= 51 && o.p >= 40))) wet.set(+o.x.slice(11, 13), o.p);
+    return wet;
+  }
+  const OUT_KINDS = ["park", "view", "beach", "street", "square", "bridge", "garden"], IN_KINDS = ["museum", "gallery", "market", "mall", "church"];
+  // closed at that moment by its hours; also on a day its hours do not list ("We-Su 10:00-18:00" on a Tuesday), which the
+  // planner leaves unknown. Unknown hours are never closed.
+  const WD = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+  function shut(h, when) {
+    if (!h || !when) return false;
+    const o = U.planner.isOpen(h, when);
+    if (o !== null) return o === false;
+    const rules = String(h).split(";").map(r => r.trim()).filter(r => r && !/^(PH|SH)\b/.test(r)), dow = (when.getDay() + 6) % 7;
+    if (!rules.length || !rules.every(r => /^(Mo|Tu|We|Th|Fr|Sa|Su)\b/.test(r))) return false;
+    return !rules.some(r => (r.match(/^((?:(?:Mo|Tu|We|Th|Fr|Sa|Su)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?,?\s*)+)/) || ["", ""])[1].split(",").map(x => x.trim()).filter(Boolean)
+      .some(part => { const [a, b] = part.split("-").map(x => WD.indexOf(x)), e = b >= 0 ? b : a; return a <= e ? dow >= a && dow <= e : dow >= a || dow <= e; }));
+  }
+  const LIKE = { museum: ["museum", "gallery"], gallery: ["gallery", "museum"], church: ["church", "sight", "museum"], market: ["market", "deli"], attraction: ["attraction", "museum", "sight"], sight: ["sight", "church", "view", "attraction"] };
+  const fixed = s => s.meal || s.at != null || s.booked || s.asked || s.isHotel || s.reserve;
+  // a Date on the trip's day `di` at minute m (the same clock the opening hours are in)
+  const tripAt = (t, di, m) => { const x = new Date(U.tripDates(t).start); x.setDate(x.getDate() + di); x.setHours(Math.floor(m / 60), m % 60, 0, 0); return x; };
+  function altFor(t, s, kinds, when, used) {
+    const inTrip = new Set(t.days.flatMap(e => e.stops.flatMap(e2 => [e2.name, e2.osm].filter(Boolean))));
+    return (t.places || []).filter(p => U.hasXY(p) && U.hasXY(s) && kinds.includes(p.kind) && !inTrip.has(p.name) && !inTrip.has(p.id) && !used.has(p.id || p.name) && U.km(s, p) <= 1.5
+      && !shut(p.hours, when) && !shut(p.hours, when && new Date(when.getTime() + 45 * 6e4)))
+      .sort((a, b) => (U.planner.isOpen(b.hours, when || new Date()) === true) - (U.planner.isOpen(a.hours, when || new Date()) === true) || (b.q || 0) + (b.fame || 0) / 20 - U.km(s, b) * 2 - ((a.q || 0) + (a.fame || 0) / 20 - U.km(s, a) * 2))[0] || null;
+  }
+  // the stops of today still ahead that rain on (or that are closed at their hour), each with a place to go instead
+  function rainSwapsNow(t, x, wet) {
+    if (!wet || !wet.size) return [];
+    const d = t.days[x.di], used = new Set(), out = [];
+    d.stops.forEach((s, i) => {
+      if (i < x.i || fixed(s) || !OUT_KINDS.includes(s.kind)) return;
+      const a = hm(s.time) ?? x.N, h = Math.floor(a / 60);
+      if (a + (s._min || 45) < x.N || !(wet.has(h) || wet.has(h + 1))) return;
+      const p = altFor(t, s, IN_KINDS, tripAt(t, x.di, a), used);
+      if (p) { used.add(p.id || p.name); out.push({ s, p, h: wet.has(h) ? h : h + 1, pr: wet.get(h) ?? wet.get(h + 1) }); }
+    });
+    return out.slice(0, 3);
+  }
+  function closedAhead(t, x) {
+    const d = t.days[x.di];
+    for (let i = x.i; i < d.stops.length; i++) {
+      const s = d.stops[i], a = i === x.i ? x.at : hm(s.time);
+      if (fixed(s) || !s.hours || a == null) continue;
+      const when = tripAt(t, x.di, a);
+      if (!shut(s.hours, when) || (i === x.i && closesAt(s.hours, x.now, x.N) != null)) continue;
+      const p = altFor(t, s, LIKE[s.kind] || NOW_KINDS.filter(k => !["cafe", "dessert", "bakery", "deli"].includes(k)), when, new Set());
+      return { s, i, a, p };
+    }
+    return null;
+  }
+  function swapIn(t, di, list, say) {
+    const before = JSON.stringify(t.days), d = t.days[di];
+    for (const o of list) {
+      const i = d.stops.indexOf(o.s); if (i < 0) continue;
+      const r = U.replaceAt(di, i, o.p); if (r) { r.ns.time = o.s.time; r.ns._min = o.s._min; r.ns.rain = !!o.pr; }
+    }
+    d.route = d.legs = null;
+    didNow(t, before, say, [d]);
+  }
   function nowTip(t = U.S.trip) {
     if (!t || t.source === "sample" || !U.nowInfo) return null;
     let x = null; try { x = U.nowInfo(t); } catch {}
     if (!x || x.end || !x.s) return null;
     const s = x.s, d = t.days[x.di], from = U.S.me && U.km(U.S.me, s) < 50 ? U.S.me : d.stops.slice(0, x.i).reverse().find(U.hasXY) || s;
     const go = U.hasXY(s) ? `https://www.google.com/maps/dir/?api=1&destination=${+s.lat},${+s.lng}&travelmode=walking` : "";
+    // 0. rain on the outdoor stops still ahead today: indoor places near them, at the same hours
+    const rs = rainSwapsNow(t, x, rainHours(t, x.now));
+    if (rs.length && !tipOff.has("r" + x.di + rs.map(o => o.s.name).join())) {
+      const first = Math.min(...rs.map(o => o.h)), pr = Math.max(...rs.map(o => o.pr));
+      return { key: "r" + x.di + rs.map(o => o.s.name).join(), s, kind: "rain",
+        say: `צפוי גשם ב${t.city} מ-${fmtHM(first * 60)} (${pr}%), ו${rs.length === 1 ? "תחנה אחת" : `-${rs.length} תחנות`} שלכם בחוץ. במקום: ${rs.map(o => `${o.s.name} ← ${o.p.name} (${U.planner.KIND[o.p.kind]?.he || "מקורה"}, ${walkMin(o.s, o.p)} דק׳ ממנו)`).join("; ")}.`,
+        acts: [{ label: rs.length === 1 ? `להחליף את ${cut(rs[0].s.name)} למקום מקורה` : `להחליף את ${rs.length} התחנות למקומות מקורים`, run: () => swapIn(t, x.di, rs, `בגלל הגשם החלפתי: ${rs.map(o => `${o.s.name} ← ${o.p.name}`).join(", ")}. אותן שעות, קרוב לאותו מקום.`) }] };
+    }
     // 1. the next place closes soon
     const shut = s.meal || s.at != null || s.booked ? null : closesAt(s.hours, x.now, x.N);
     if (shut != null && !tipOff.has("c" + placeKeyOf(s))) {
@@ -815,6 +908,19 @@ Traveler is currently viewing: ${t.days[U.S.day].label}, stop ${U.S.stop + 1}: $
         say: `${s.name} נסגר ב-${fmtHM(shut)}. אם יוצאים עכשיו, יהיו לכם שם ${about(stay)}.`,
         acts: go ? [{ label: `ניווט ${to_(s.name)}${cut(s.name)} עכשיו`, url: go }] : [] };
     }
+    // 1b. a stop still ahead today is closed at its planned hour (its day off, or it opens later): one like it near by, or tomorrow.
+    // The next stop is said now; a later one after the free-hour tip.
+    const cl = closedAhead(t, x), clTip = () => {
+      if (cl && !tipOff.has("x" + x.di + cl.s.name)) {
+        const next = t.days[x.di + 1], acts = [];
+        if (cl.p) acts.push({ label: `להחליף את ${cut(cl.s.name)} ב${to_(cl.p.name) === "ל" ? "" : "-"}${cut(cl.p.name)}`, run: () => swapIn(t, x.di, [{ s: cl.s, p: cl.p }], `${cl.s.name} סגור ב-${fmtHM(cl.a)} לפי שעות הפתיחה, אז החלפתי אותו ב${to_(cl.p.name) === "ל" ? "" : "-"}${cl.p.name}, באותה שעה.`) });
+        if (next) acts.push({ label: `להעביר את ${cut(cl.s.name)} ל${next.label}`, run: () => moveOn(t, x.di, cl.s) });
+        return { key: "x" + x.di + cl.s.name, s: cl.s, kind: "closed",
+          say: `${cl.s.name} סגור ב-${fmtHM(cl.a)}, כשתגיעו לפי התוכנית (לפי שעות הפתיחה שלו).${cl.p ? ` קרוב אליו ופתוח אז: ${cl.p.name} (${U.planner.KIND[cl.p.kind]?.he || ""}, ${walkMin(cl.s, cl.p)} דק׳ ממנו).` : ""}${next ? ` אפשר גם להעביר אותו ל${next.label}.` : ""}`, acts };
+      }
+      return null;
+    };
+    if (cl && cl.i === x.i && clTip()) return clTip();
     // 2. a free hour before the next stop: a place near by, open now, that fits in it
     const at = hm(s.time), gap = at == null ? 0 : at - (x.N + (x.walk || 0));
     if (gap >= 50 && !tipOff.has("g" + x.di + s.time)) {
@@ -831,7 +937,7 @@ Traveler is currently viewing: ${t.days[U.S.day].label}, stop ${U.S.stop + 1}: $
           acts: [{ label: `להכניס את ${cut(o.p.name)} עכשיו`, run: () => fillGap(t, x, o) }, { label: `ניווט ${to_(o.p.name)}${cut(o.p.name)}`, url: `https://www.google.com/maps/dir/?api=1&destination=${+o.p.lat},${+o.p.lng}&travelmode=walking` }] };
       }
     }
-    return null;
+    return clTip();
   }
   const placeKeyOf = s => s.osm || s.name;
   // the changes the tip makes: the trip changes at once, the bar says what was done, one tap undoes it
@@ -1088,5 +1194,5 @@ Traveler is currently viewing: ${t.days[U.S.day].label}, stop ${U.S.stop + 1}: $
     return await new Promise(res => c.toBlob(res, "image/png"));
   }
 
-  window.Masa.agent = { install(u) { U = u; const sc = u.$("screen"); if (sc) new MutationObserver(here).observe(sc, { childList: true }); here(); setInterval(() => U.S.screen === "plan" && showTip(), 6e4); document.addEventListener("visibilitychange", () => { if (!document.hidden && U.S.screen === "plan") setTimeout(showTip, 50); }); }, fromHome, img: tripImage, _homeDate: homeDate, quick, status, nowTip, showTip, bookAll, _bookRows: bookRows, _mark: mark, _tourNow: tourNow, _bulk: bulk, _time: timeFromText, _reserve: (t, b) => reserveText(t, b), _phone: v => phoneOf(v), bar, bind, askBar, bindAskBar, askHere, guideMic, mic, micBtn, run, undo, options, chat, kml, chips: chipsOf, _state: A, _apply: apply, _candidates: candidates, _prompt: prompt, _system: SYSTEM };
+  window.Masa.agent = { install(u) { U = u; const sc = u.$("screen"); if (sc) new MutationObserver(here).observe(sc, { childList: true }); here(); setInterval(() => U.S.screen === "plan" && showTip(), 6e4); document.addEventListener("visibilitychange", () => { if (!document.hidden && U.S.screen === "plan") setTimeout(showTip, 50); }); }, fromHome, img: tripImage, _homeDate: homeDate, quick, status, nowTip, showTip, bookAll, _bookRows: bookRows, _mark: mark, _tourNow: tourNow, _bulk: bulk, _time: timeFromText, _reserve: (t, b) => reserveText(t, b), _phone: v => phoneOf(v), bar, bind, askBar, bindAskBar, askHere, guideMic, mic, micBtn, run, undo, options, chat, kml, chips: chipsOf, _state: A, _trip: () => U.S.trip, _apply: apply, _candidates: candidates, _prompt: prompt, _system: SYSTEM };
 })();
