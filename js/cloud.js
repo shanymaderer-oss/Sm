@@ -247,6 +247,8 @@ Masa.cloud = (() => {
 
   return {
     get state() { return S; }, configured, pendingInvite: () => !!ss.get("masa-join"), init, signIn, signOut, deleteAccount, pushTrip, saveProfile, invite, join, leave, removeMember, isOwner, ownerRead, ownerDelete,
-    on: f => { listeners.add(f); return () => listeners.delete(f); }, _emuSignIn: emuSignIn
+    on: f => { listeners.add(f); return () => listeners.delete(f); }, _emuSignIn: emuSignIn,
+    // the community screen (js/community.js) reads and writes its own collection through this
+    fs: async () => { if (!configured()) throw new Error("off"); await load(); return { F, db, uid: S.status === "in" ? S.user.uid : null }; }
   };
 })();

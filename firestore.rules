@@ -87,10 +87,53 @@ service cloud.firestore {
     match /events/{id} {
       allow read: if isOwner();
       allow create: if request.resource.data.keys().hasOnly(['e', 'city', 'n', 'at'])
-        && request.resource.data.e in ['build', 'share_image', 'share_link', 'kit_open', 'signin', 'guide_ai', 'feedback', 'flights', 'prompt_show', 'prompt_tap', 'prompt_no', 'book', 'visit']
+        && request.resource.data.e in ['build', 'share_image', 'share_link', 'kit_open', 'signin', 'guide_ai', 'feedback', 'flights', 'prompt_show', 'prompt_tap', 'prompt_no', 'book', 'visit', 'pub_share', 'pub_open']
         && optStr(request.resource.data, 'city', 40)
         && (!('n' in request.resource.data) || (request.resource.data.n is int && request.resource.data.n >= 0 && request.resource.data.n <= 30))
         && request.resource.data.at == request.time;
+    }
+
+    // The community: a trip a signed-in traveler shared for everyone to see. Only the route (the app strips names, dates,
+    // appointments, the hotel and notes before sending); anyone may read; the one who shared it, or the site's owner, removes
+    // it. Likes ("עזר לי") and reports are one per traveler, and the counter on the trip moves only together with them.
+    match /pub/{id} {
+      function pubPath() { return /databases/$(db)/documents/pub/$(id); }
+      allow read: if true;
+      allow create: if signedIn() && id.matches(request.auth.uid + '_[A-Za-z0-9]{4,24}')
+        && request.resource.data.keys().hasOnly(['owner', 'city', 'slug', 'days', 'tags', 'data', 'likes', 'reports', 'at'])
+        && request.resource.data.owner == request.auth.uid
+        && str(request.resource.data.city, 60) && request.resource.data.city.size() >= 2
+        && optStr(request.resource.data, 'slug', 40)
+        && request.resource.data.days is int && request.resource.data.days >= 1 && request.resource.data.days <= 7
+        && request.resource.data.tags is list && request.resource.data.tags.size() <= 8
+        && str(request.resource.data.data, 60000) && request.resource.data.data.size() >= 20
+        && request.resource.data.likes == 0 && request.resource.data.reports == 0
+        && request.resource.data.at == request.time;
+      allow delete: if signedIn() && (resource.data.owner == request.auth.uid || isOwner());
+      // the counters: +1 with a new like (or report) of mine, -1 when my like is taken back
+      allow update: if signedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes'])
+        && ((request.resource.data.likes == resource.data.likes + 1
+              && !exists(/databases/$(db)/documents/pub/$(id)/likes/$(request.auth.uid))
+              && existsAfter(/databases/$(db)/documents/pub/$(id)/likes/$(request.auth.uid)))
+          || (request.resource.data.likes == resource.data.likes - 1
+              && exists(/databases/$(db)/documents/pub/$(id)/likes/$(request.auth.uid))
+              && !existsAfter(/databases/$(db)/documents/pub/$(id)/likes/$(request.auth.uid))));
+      allow update: if signedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reports'])
+        && request.resource.data.reports == resource.data.reports + 1
+        && !exists(/databases/$(db)/documents/pub/$(id)/reports/$(request.auth.uid))
+        && existsAfter(/databases/$(db)/documents/pub/$(id)/reports/$(request.auth.uid));
+      match /likes/{uid} {
+        allow get: if signedIn() && uid == request.auth.uid;
+        allow create: if signedIn() && uid == request.auth.uid && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time
+          && getAfter(pubPath()).data.likes == get(pubPath()).data.likes + 1;
+        allow delete: if signedIn() && uid == request.auth.uid && getAfter(pubPath()).data.likes == get(pubPath()).data.likes - 1;
+      }
+      match /reports/{uid} {
+        allow get: if signedIn() && uid == request.auth.uid;
+        allow list: if isOwner();
+        allow create: if signedIn() && uid == request.auth.uid && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time
+          && getAfter(pubPath()).data.reports == get(pubPath()).data.reports + 1;
+      }
     }
 
     // An invite: whoever has the (long, random) code may look it up; only the trip owner creates or deletes it.

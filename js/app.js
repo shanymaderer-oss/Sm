@@ -591,6 +591,7 @@ SCREENS.home = {
     <div class="section-label">יעדים פופולריים</div>
     <div class="dests">${DESTS.slice(0, 8).map((d, i) => `<button type="button" class="dest" data-i="${i}" style="${cityColor(d.he).style};--tilt:${[-2, 1.5, 1, -1.5, -1, 2, 1.5, -2][i % 8]}deg"><b>${esc(d.he)}</b><small>${esc(d.country)}, ${esc(d.days)}</small></button>`).join("")}</div>
     <button type="button" class="btn soft block" id="sampleBtn">לראות טיול לדוגמה: 3 ימים ברומא</button>
+    ${cloud.configured() ? `<button type="button" class="btn soft block" id="pubBtn">${ic("users")}טיולים של מטיילים אחרים</button>` : ""}
     ${cloud.configured() && cloud.state.status === "off" && !cloud.pendingInvite() ? `<p class="aboutnote"><button type="button" class="linkbtn" id="homeIn">התחברו עם Google</button> כדי לשמור את הטיולים בכל המכשירים ולתכנן יחד עם המשפחה.</p>` : ""}
     <p class="aboutnote">המקומות במסלול אמיתיים: מסעדות, אתרים ורחובות מ-OpenStreetMap, ההמלצות מ-Wikivoyage והסיפורים מוויקיפדיה. אין כאן מקומות ממומנים, וההזמנות נעשות באתר של המקום עצמו.</p>
     <p class="legal"><a href="c/">מסלולים לפי עיר</a> · <button type="button" class="linkbtn" id="homeFb">משהו לא עבד?</button> · <a href="terms.html">תנאי שימוש</a> · <a href="privacy.html">מדיניות פרטיות</a> · <a href="accessibility.html">הצהרת נגישות</a></p>
@@ -606,6 +607,7 @@ SCREENS.home = {
       toDest(v);
     };
     $("sampleBtn").onclick = loadSample;
+    $("pubBtn") && ($("pubBtn").onclick = () => go("community"));
     $("homeFb") && ($("homeFb").onclick = openFeedback);
     $("inviteIn") && ($("inviteIn").onclick = () => cloud.signIn());
     $("homeIn") && ($("homeIn").onclick = () => cloud.signIn());
@@ -3009,7 +3011,7 @@ renderPanel();
 renderMap();
 /* rare screens live in their own files, loaded the first time they are opened (sw.js keeps them for offline);
    until the file arrives the screen shows a short wait, then draws itself */
-var LAZY = { book: "book", settings: "settings" }, lazyLoad = {};
+var LAZY = { book: "book", settings: "settings", community: "community" }, lazyLoad = {};
 function needScreen(n) {
   const f = LAZY[n];
   return lazyLoad[f] || (lazyLoad[f] = new Promise(res => {

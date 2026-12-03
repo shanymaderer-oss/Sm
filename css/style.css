@@ -1086,3 +1086,19 @@ ol.steps li::marker{font-weight:700;color:var(--coral)}
 .nowtip p{margin:0}
 .nowtip .msgacts{grid-column:1/-1;margin-top:2px}
 .nowtip a.chipbtn{text-decoration:none;display:inline-flex;align-items:center}
+
+/* the community (js/community.js) */
+.pubcard h2{font-size:1.1rem;margin:0 0 6px}
+.pubcard .lead small{color:var(--muted)}
+.pubtags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.pubtags .tag{background:color-mix(in srgb,var(--teal) 14%,transparent);color:var(--teal)}
+.pubcard .chiprow{margin-top:8px;align-items:center}
+.pubcard .chipbtn,.pubshare .chipbtn,.pubcard .btn{min-height:44px}
+.pubcard .chipbtn[aria-pressed="true"],#pubCity .chipbtn[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.pubcard .linkbtn,.pubrow .linkbtn{min-height:44px;padding:0 6px}
+#pubSort{margin:10px 0}
+#pubCity{margin-bottom:10px;flex-wrap:wrap}
+.pubwhat{display:flex;gap:8px;font-size:.88rem;color:var(--muted);margin:8px 0}
+.pubwhat svg{flex:none;width:18px;height:18px;margin-top:2px}
+.pubrow{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line)}
+.pubrow:first-child{border-top:0}

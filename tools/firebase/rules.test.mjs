@@ -2,7 +2,7 @@
 import { test, before, after, beforeEach } from "node:test";
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs, serverTimestamp, arrayUnion, arrayRemove, deleteField } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs, serverTimestamp, arrayUnion, arrayRemove, deleteField, writeBatch, increment, orderBy, limit } from "firebase/firestore";
 
 let env;
 before(async () => {
@@ -163,4 +163,56 @@ test("feedback sent the way the site sends it (REST commit with a server time) i
   const r = await fetch(`http://${host}/v1/projects/demo-masa/databases/(default)/documents:commit`, { method: "POST", headers: { "Content-Type": "application/json" }, body: body("rest1") });
   const t = await r.text();
   if (!r.ok) throw new Error(`REST feedback refused: ${r.status} ${t.slice(0, 300)}`);
+});
+
+// ---------- the community (pub) ----------
+const PUB = (owner, extra = {}) => ({ owner, city: "רומא", slug: "rome", days: 3, tags: ["kids"], data: "z" + "a".repeat(40), likes: 0, reports: 0, at: serverTimestamp(), ...extra });
+async function seedPub(id = "alice_t1234567", owner = "alice", extra = {}) {
+  await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(), "pub", id), { ...PUB(owner), at: new Date(), ...extra }); });
+}
+test("anyone reads the community, even without signing in", async () => {
+  await seedPub();
+  await assertSucceeds(getDocs(query(collection(db(null), "pub"), orderBy("at", "desc"), limit(40))));
+  await assertSucceeds(getDoc(doc(db(null), "pub", "alice_t1234567")));
+});
+test("share to the community only as yourself, with the right shape", async () => {
+  await assertSucceeds(setDoc(doc(db("alice"), "pub", "alice_t1234567"), PUB("alice")));
+  await assertFails(setDoc(doc(db(null), "pub", "x_t1234567"), PUB("x")));
+  await assertFails(setDoc(doc(db("bob"), "pub", "alice_t7654321"), PUB("bob")));          // the id is not his
+  await assertFails(setDoc(doc(db("bob"), "pub", "bob_t7654321"), PUB("alice")));          // as someone else
+  await assertFails(setDoc(doc(db("bob"), "pub", "bob_t1"), PUB("bob", { likes: 99 })));  // starts with likes
+  await assertFails(setDoc(doc(db("bob"), "pub", "bob_t2"), PUB("bob", { name: "Bob" })));  // no other fields
+  await assertFails(setDoc(doc(db("bob"), "pub", "bob_t3"), PUB("bob", { data: "x".repeat(60001) })));
+  await assertFails(setDoc(doc(db("bob"), "pub", "bob_t4"), PUB("bob", { days: 30 })));
+});
+test("only the one who shared it (or the site's owner) removes it; nobody edits it", async () => {
+  await seedPub();
+  await assertFails(deleteDoc(doc(db("bob"), "pub", "alice_t1234567")));
+  await assertFails(updateDoc(doc(db("alice"), "pub", "alice_t1234567"), { city: "פריז" }));
+  await assertSucceeds(deleteDoc(doc(ownerDb(), "pub", "alice_t1234567")));
+  await seedPub();
+  await assertSucceeds(deleteDoc(doc(db("alice"), "pub", "alice_t1234567")));
+});
+test("a like is one per traveler, and the counter moves only with it", async () => {
+  await seedPub();
+  const like = (uid, n = 1) => { const d = db(uid), b = writeBatch(d); b.set(doc(d, "pub", "alice_t1234567", "likes", uid), { at: serverTimestamp() }); b.update(doc(d, "pub", "alice_t1234567"), { likes: increment(n) }); return b.commit(); };
+  await assertSucceeds(like("bob"));
+  await assertFails(like("bob"));                                                           // twice
+  await assertFails(like("carol", 5));                                                      // +5
+  await assertFails(updateDoc(doc(db("carol"), "pub", "alice_t1234567"), { likes: increment(1) })); // a count without a like
+  await assertFails(setDoc(doc(db("carol"), "pub", "alice_t1234567", "likes", "dave"), { at: serverTimestamp() }));
+  const unlike = uid => { const d = db(uid), b = writeBatch(d); b.delete(doc(d, "pub", "alice_t1234567", "likes", uid)); b.update(doc(d, "pub", "alice_t1234567"), { likes: increment(-1) }); return b.commit(); };
+  await assertFails(unlike("carol"));                                                       // never liked
+  await assertSucceeds(unlike("bob"));
+  await assertSucceeds(getDoc(doc(db("bob"), "pub", "alice_t1234567", "likes", "bob")));
+  await assertFails(getDoc(doc(db("carol"), "pub", "alice_t1234567", "likes", "bob")));
+});
+test("a report is one per traveler; only the site's owner lists reports", async () => {
+  await seedPub();
+  const report = uid => { const d = db(uid), b = writeBatch(d); b.set(doc(d, "pub", "alice_t1234567", "reports", uid), { at: serverTimestamp() }); b.update(doc(d, "pub", "alice_t1234567"), { reports: increment(1) }); return b.commit(); };
+  await assertSucceeds(report("bob"));
+  await assertFails(report("bob"));
+  await assertFails(updateDoc(doc(db("bob"), "pub", "alice_t1234567"), { reports: 0 }));
+  await assertFails(getDocs(collection(db("bob"), "pub", "alice_t1234567", "reports")));
+  await assertSucceeds(getDocs(collection(ownerDb(), "pub", "alice_t1234567", "reports")));
 });
