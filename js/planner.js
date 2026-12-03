@@ -314,6 +314,9 @@ Masa.planner = (() => {
       p.dist = km(geo, p);
       if (PK[p.id]) p.pick = PK[p.id]; // a restaurant the smart guide knows to be good (tools/ai-picks.mjs)
       const g = SG[p.id]; // the smart guide's grade of a sight (tools/ai-sights.mjs): must / good / skip, minutes, a tip
+      // a sight the smart guide was not even asked about, in a city it graded: probably minor (Budapest's St Teresa
+      // church, the Semmelweis museum and a Carmelite monastery filled days while graded places waited)
+      if (!g && Object.keys(SG).length > 20 && ["history", "art", "view"].includes(p.cat)) p.ungraded = 1;
       if (Array.isArray(g)) { p.grade = g[0]; if (g[0] === "closed" && g[2]) p.closedWhy = String(g[2]).slice(0, 110); if (g[1] >= 10 && g[1] <= 240) p.gradeMin = g[1]; if (g[2]) p.gradeTip = String(g[2]).slice(0, 110); }
       if (p.wikidata && F.n?.[p.wikidata] != null) p.fame = F.n[p.wikidata];
       if (p.wikidata && F.he?.[p.wikidata] && !p._he) p._he = F.he[p.wikidata];
@@ -348,6 +351,7 @@ Masa.planner = (() => {
     if (p.grade === "must") { q += 7; sig.push("חובה לראות"); }
     else if (p.grade === "good") q += 2.5;
     else if (p.grade === "skip") q -= 6;
+    else if (p.ungraded && (p.fame || 0) < 20 && !p.userMust) q -= 4;
     else if (p.grade === "closed") q -= 80; // closed for years or for renovation (a hand fix in data/sights/<city>.json "fix")
     if (p.pick === "fine") { q += 5; sig.push("מסעדה מוערכת במיוחד"); if (budget === "חסכוני") q -= 5; }
     else if (p.pick === "good") { q += 4; sig.push("מסעדה מוכרת וטובה"); }
@@ -427,7 +431,8 @@ Masa.planner = (() => {
       let bi = -1, bv = -Infinity;
       rest.forEach((p, i) => {
         if ([...chosen, ...out].some(o => o.id === p.id || km(o, p) < minGapKm)) return;
-        const v = p.q - (p.cpen ?? p.dist * 0.6) - (p.kind === "church" || p.kind === "cafe" ? 3 : 2) * (cnt[p.kind] || 0);
+        // a must-see that takes half a day (Budapest's Széchenyi Baths) shapes a day of its own
+        const v = p.q - (p.cpen ?? p.dist * 0.6) - (p.kind === "church" || p.kind === "cafe" ? 3 : 2) * (cnt[p.kind] || 0) + (p.grade === "must" && p.gradeMin >= 120 ? 4 : 0);
         if (v > bv) { bv = v; bi = i; }
       });
       if (bi < 0) break;
@@ -1326,7 +1331,7 @@ Masa.planner = (() => {
         // two famous places close together are twins only when they are the same sort of place: Budapest's Opera is not
         // a twin of the Basilica 400 m away (closer than 200 m they still are: St Peter's and the Apostolic Palace; and a place the traveler named takes its
         // twins whatever their sort: Wikivoyage's "Acropolis of Athens" is filed as a church)
-        if (d < 0.12 || (d < 0.45 && (p.fame || 0) >= 25 && (x.fame || 0) >= 25 && (d < 0.2 || x.userMust || p.userMust || twinKind(p.kind) === twinKind(x.kind))) || (d < 1 && similar(p.local, x.local))) used.add(p.id);
+        if (d < 0.12 || (p.wikidata && p.wikidata === x.wikidata && d < 2) || (d < 0.45 && (p.fame || 0) >= 25 && (x.fame || 0) >= 25 && (d < 0.2 || x.userMust || p.userMust || twinKind(p.kind) === twinKind(x.kind))) || (d < 1 && similar(p.local, x.local))) used.add(p.id);
       }
     };
     anchors.forEach(markTwins);
@@ -1375,7 +1380,8 @@ Masa.planner = (() => {
       const farDay = anchor.dist > centralR + 0.8;
       const reachToday = farDay ? Math.min(maxReach, move === "car" ? 3 : 2) : maxReach;
       const outCost = p => farDay ? 0 : (move === "car" ? 0.6 : move === "transit" ? 1.2 : 2.5) * Math.max(0, p.dist - centralR);
-      const tooFar = p => farDay ? km(anchor, p) > reachToday : p.dist > centralR + 0.8 && (p.fame || 0) < 40;
+      // (a place the smart guide graded "must" is worth the trip even if not world famous: Budapest's Széchenyi Baths)
+      const tooFar = p => farDay ? km(anchor, p) > reachToday : p.dist > centralR + 0.8 && (p.fame || 0) < 40 && p.grade !== "must";
       const quota = quotaFor(d).filter(x => !(satDay(d) && x.c === "shopping"));
       let budget = onlyPicks ? 0 : Math.max(extraOf[d].length ? 1 : 0, perDayActs - extraOf[d].length);
       for (const { c, n } of quota.sort((x, y) => W[y.c] - W[x.c])) {
