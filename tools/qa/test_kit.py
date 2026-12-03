@@ -33,7 +33,8 @@ async def main():
             check(any(need in t for t in titles), f"kit has '{need}'")
         links = await pg.evaluate("[...document.querySelectorAll('.kit a.chipbtn')].map(a => a.href)")
         ours = await pg.evaluate("[...document.querySelectorAll('.kit')].filter(k => !k.querySelector('[data-kit=tables]')).flatMap(k => [...k.querySelectorAll('a.chipbtn')].map(a => a.href))")
-        bad = [l for l in ours if not l.startswith("https://")]; check(not bad, f"every link we build is https (a restaurant's own site may be http) ({bad[:2]})")
+        # the agent's "book everything" rows may call a restaurant with no site: only a bare tel: number, nothing else
+        bad = [l for l in ours if not l.startswith("https://") and not re.fullmatch(r"tel:\+?\d{6,15}", l)]; check(not bad, f"every link we build is https or a restaurant's phone number (a restaurant's own site may be http) ({bad[:2]})")
         from urllib.parse import unquote
         kiwi = [unquote(l) for l in links if "kiwi.com" in unquote(l)]
         check(kiwi and "/fco/" in kiwi[0] and start in kiwi[0], f"flights are filled with the airport and dates ({kiwi[:1]})")
