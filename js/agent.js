@@ -37,7 +37,7 @@
     if (A.tripId === t.id) return;
     const fresh = !t.agentHi && t.createdAt && Date.now() - t.createdAt < 30 * 60e3 && !(U.S.chatLog || []).length;
     if (fresh) t.agentHi = 1;
-    Object.assign(A, { say: fresh ? HI : "", chips: null, undo: null, acts: null, closed: false, tripId: t.id, hi: fresh });
+    Object.assign(A, { say: fresh ? HI : "", chips: null, undo: null, acts: null, closed: false, tripId: t.id, hi: fresh, kidsTodo: fresh });
   };
   const chipsOf = t => { reset(t); return A.chips || startChips(t); };
 
@@ -123,7 +123,9 @@
 
   function bind(t) {
     const el = U.$("agent"); if (!el) return;
-    homeNext(t);
+    const kn = A.kidsTodo ? (A.kidsTodo = false, kidsFirst(t)) : null;
+    if (kn) A.say = `${HI} ${kn}`;
+    homeNext(t, kn);
     mic(U.$("agentMic"), U.$("agentIn"), v => ask(U.S.trip, v));
     const chips = chipsOf(t);
     el.querySelectorAll("[data-ach]").forEach(b => b.onclick = () => ask(U.S.trip, chips[+b.dataset.ach]));
@@ -440,6 +442,41 @@ Answer with one JSON object: {"say":"...","actions":[...],"chips":["...","...","
     const fixed = d.stops.filter(s => fixedStop(s) && s.meal !== "hotel").map(s => s.name);
     const say = `בניתי מחדש את ${d.label} בשביל ילדים.${added.length ? ` הוספתי: ${list(added)}.` : ""}${[...gone, ...cut2.filter(n => !added.includes(n))].length ? ` הורדתי: ${list([...gone, ...cut2.filter(n => !added.includes(n))])}.` : ""}${kept.length ? ` השארתי את ${list(kept.filter(s => d.stops.includes(s)).map(s => s.name).slice(0, 3))}.` : ""} הארוחות${fixed.length ? " והשעות הקבועות" : ""} נשארו במקום.`;
     return bulkDone(t, before, say, [d]);
+  }
+
+  /* 2b. a new trip with children: the place just for them is often outside the walking area of the first build (Rome's
+     zoo is 2.3 km out, so the first build never took it). Right after the build, the agent puts the best zoo or theme
+     park of the city's lists (up to 8 km) into the day that is nearest to it, takes out the two weakest sights of that day
+     to make room (never a famous one, a meal or a fixed hour), says what it did, and one tap undoes it. Teens only: a
+     theme park. Nothing found, or the trip has one already: it says nothing. */
+  function kidsFirst(t) {
+    const ages = t.opts?.ages || [], small = ages.some(a => a === "kids" || a === "baby");
+    if (!small && !ages.includes("teens")) return null;
+    const ok = small ? ["zoo", "themepark"] : ["themepark"];
+    if (t.days.some(d => d.stops.some(s => ok.includes(s.kind)))) return null;
+    const used = inTripNames(t), no = avoidKinds(t), hub = U.hasXY(t) ? t : center(t.days[0] || { stops: [] });
+    if (!hub) return null;
+    const p = (t.places || []).filter(p => ok.includes(p.kind) && U.hasXY(p) && !no.has(p.kind) && !used.has(p.name) && !used.has(p.id) && U.km(hub, p) <= 8)
+      .map(p => ({ p, v: (p.q || 0) + (p.fame || 0) / 10 - U.km(hub, p) * 0.8 })).sort((a, b) => b.v - a.v)[0]?.p;
+    if (!p) return null;
+    // the day nearest to it; the arrival and the last day are short, so they are used only for a trip of 1-2 days
+    const n = t.days.length, idx = t.days.map((d, i) => i).filter(i => n < 3 || (i > 0 && i < n - 1));
+    let di = idx[0], bk = Infinity;
+    for (const i of idx) { const c = center(t.days[i]); const k = c ? U.km(c, p) : 99; if (k < bk) { bk = k; di = i; } }
+    const d = t.days[di]; if (!d) return null;
+    const before = JSON.stringify(t.days), done = [];
+    const weak = d.stops.filter(s => !s.meal && !fixedStop(s) && !famous(t, s) && !["park", "beach"].includes(s.kind))
+      .map(s => ({ s, v: (placeOf(t, s)?.fame || 0) / 10 + (placeOf(t, s)?.q || 0) })).sort((a, b) => a.v - b.v).slice(0, 2).map(x => x.s);
+    for (const s of weak) d.stops.splice(d.stops.indexOf(s), 1);
+    const z = newStop(p); z.signals = [...(z.signals || []), "בשביל הילדים"];
+    d.stops.push(z); d.manualOrder = false;
+    redo(d, done, new Set([z]));
+    if (!d.stops.includes(z)) { t.days.splice(0, t.days.length, ...JSON.parse(before)); return null; }
+    const gone = [...weak.map(s => s.name), ...done.filter(x => x.c === "x").map(x => x.n)];
+    Object.assign(A, { undo: before, closed: false });
+    setTimeout(() => { if (U.S.trip === t) finish(t, [d]); }, 0);
+    const kind = p.kind === "zoo" ? "גן החיות" : "פארק השעשועים";
+    return `בגלל שאתם עם ${small ? "ילדים" : "נוער"}, הכנסתי ל${d.label} את ${kind} ${p._he || p.name}${z.time ? ` (ב-${z.time})` : ""}, ${U.km(hub, p) >= 1 ? `כ-${U.km(hub, p).toFixed(1)} ק"מ ממרכז העיר` : "קרוב למרכז העיר"}: זה חצי יום בשבילם.${gone.length ? ` כדי לפנות זמן הורדתי: ${list(gone)}.` : ""} לא מתאים? "לבטל את השינוי" מחזיר את המסלול.`;
   }
 
   /* 3. one day less: the trip ends a day earlier; the must-sees of that day move to the days left */
@@ -1297,11 +1334,11 @@ Traveler is currently viewing: ${t.days[U.S.day].label}, stop ${U.S.stop + 1}: $
     return true;
   }
   /* the trip from the sentence is open: say what was understood, then do the rest (once the places have loaded) */
-  function homeNext(t) {
+  function homeNext(t, kn) {
     const h = sget(HOME_KEY);
     if (!h || h.city !== t.city || Date.now() - h.at > 6e5) return;
     sput(HOME_KEY, null);
-    const extra = h.notes.length ? ` ${h.notes.join(". ")}.` : "";
+    const extra = (h.notes.length ? ` ${h.notes.join(". ")}.` : "") + (kn ? ` ${kn}` : "");
     A.say = `בניתי לכם ${h.said}.${extra}${h.later.length ? ` עכשיו אני מכניס גם: ${h.later.join(", ")}.` : " רוצים לשנות משהו? כתבו לי."}`;
     A.closed = false; setTimeout(refresh, 0);
     if (!h.later.length) return;

@@ -941,7 +941,7 @@ a.btn{text-decoration:none}
 .agenthead b{display:block;font-size:1rem}
 .agenthead small{color:var(--muted);font-size:.82rem}
 .agentsay{background:var(--surface-2);border-radius:14px;padding:10px 12px;margin-bottom:8px;font-size:.92rem;line-height:1.55;white-space:pre-line}
-.agentsay .linkbtn{display:inline-flex;gap:4px;align-items:center;margin-top:6px}
+.agentsay .linkbtn{display:inline-flex;gap:4px;align-items:center;margin-top:2px;min-height:44px}
 .agentsay.busy{display:flex;gap:8px;align-items:center;color:var(--muted)}
 .agentsay.busy i{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--primary);animation:spin 1s linear infinite}
 .agentchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px;scrollbar-width:none}
