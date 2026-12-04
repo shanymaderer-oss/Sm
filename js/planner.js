@@ -211,12 +211,15 @@ Masa.planner = (() => {
   const ADULT = /\b(sex|sexo|sexe|erotic|erotik|erotica|erotico|erótico|érotique|strip ?club|peep ?show|brothel|bordel|burlesque|hustler|playboy)\b|museu do sexo|sexmuseum|venustempel|מוזיאון ה(מין|סקס)/i;
   const adultTags = t => !!t && (["stripclub", "brothel", "swingerclub", "love_hotel"].includes(t.amenity) || t.shop === "erotic" || t.shop === "adult"
     || ADULT.test(`${t.name || ""} ${t["name:en"] || ""}`));
+  /* cannabis cafés and "coffeeshops" (in the Netherlands) are never a family breakfast or a sweet break */
+  const weedy = (s, cc) => /cannabis|marihuana|marijuana|ganja|pot smok|place to smoke|dispensary|\b420 ?caf/i.test(s) || (cc === "nl" && /coffee ?shops?|\bweed\b/i.test(s));
+  const weedTags = (t, cc) => !!t && (t.shop === "cannabis" || (/^(cafe|restaurant|bar|pub|fast_food)$/.test(t.amenity) && weedy(`${t.name || ""} ${t["name:en"] || ""}`, cc)));
   function buildPool(data, geo) {
     const cc = geo.cc;
     const pool = [];
     const seen = new Map();
     for (const e of data.els || []) {
-      if (adultTags(e.tags)) continue;
+      if (adultTags(e.tags) || weedTags(e.tags, cc)) continue;
       const p = fromOSM(e, cc);
       if (!p) continue;
       const key = p.wikidata || `${p.kind}|${normName(p.local)}`;
@@ -243,6 +246,7 @@ Masa.planner = (() => {
     // Wikivoyage: attach to the matching OpenStreetMap place, or add as a new place
     const noGeo = [];
     for (const v of data.voyage || []) {
+      if ((v.type === "eat" || v.type === "drink") && weedy(`${v.name} ${v.content || ""}`, cc)) continue;
       const kind = voyageKind(v);
       // a shopping street that Wikivoyage mentions in an address or a recommendation
       const vt = normName(`${v.address || ""} ${v.content || ""} ${v.name}`);
