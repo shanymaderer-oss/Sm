@@ -11009,8 +11009,8 @@
   ]
  },
  "ibiza": {
-  "at": "2026-11-16T16:40:01.192Z",
-  "seconds": 852,
+  "at": "2026-12-05T07:05:03.076Z",
+  "seconds": 560,
   "osm": {
    "sights": 7,
    "sights2": 8,
@@ -11020,7 +11020,7 @@
    "shopping": 50,
    "diet": 2,
    "extra": 5,
-   "fitness": 0,
+   "fitness": 3,
    "landmarks": 1,
    "streets": 0
   },
@@ -11035,7 +11035,7 @@
   },
   "wiki": {
    "he": 1,
-   "en": 6
+   "en": 7
   },
   "streetsV": 2,
   "fameV": 3,
@@ -11053,26 +11053,22 @@
   },
   "streets": [],
   "log": [
-   "overpass-api.de HTTP 502 425ms",
-   "overpass-api.de HTTP 502 375ms",
-   "overpass-api.de ok 7 35042ms",
-   "overpass-api.de ok 8 41378ms",
-   "overpass-api.de ok 69 30398ms",
-   "overpass-api.de ok 32 35069ms",
-   "overpass-api.de HTTP 502 378ms",
-   "overpass-api.de HTTP 504 45122ms",
-   "overpass-api.de ok 65 37909ms",
-   "overpass-api.de ok 50 34444ms",
-   "overpass-api.de ok 2 27023ms",
-   "overpass-api.de ok 5 32029ms",
-   "overpass-api.de HTTP 502 427ms",
-   "overpass-api.de HTTP 502 375ms",
-   "overpass-api.de HTTP 502 427ms",
-   "overpass.private.coffee timeout 60001ms",
-   "overpass.kumi.systems timeout 60001ms",
-   "overpass-api.de HTTP 504 42311ms",
-   "overpass-api.de ok 1 36655ms",
-   "overpass-api.de ok 14 21904ms",
+   "overpass-api.de ok 7 35183ms",
+   "overpass-api.de ok 8 38020ms",
+   "overpass-api.de ok 69 30148ms",
+   "overpass-api.de HTTP 502 448ms",
+   "overpass-api.de ok 32 23178ms",
+   "overpass-api.de ok 65 40356ms",
+   "overpass-api.de ok 50 34443ms",
+   "overpass-api.de HTTP 502 504ms",
+   "overpass-api.de HTTP 502 515ms",
+   "overpass-api.de ok 2 48030ms",
+   "overpass-api.de ok 5 38669ms",
+   "overpass-api.de ok 3 36363ms",
+   "overpass-api.de HTTP 502 485ms",
+   "overpass-api.de HTTP 502 481ms",
+   "overpass-api.de ok 1 35524ms",
+   "overpass-api.de ok 14 36846ms",
    "streets: 14 shops",
    "fame: 18 of 18"
   ]
