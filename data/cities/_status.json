@@ -6859,8 +6859,8 @@
   ]
  },
  "ljubljana": {
-  "at": "2026-11-30T15:30:58.439Z",
-  "seconds": 619,
+  "at": "2026-12-05T05:17:24.909Z",
+  "seconds": 551,
   "osm": {
    "sights": 62,
    "sights2": 34,
@@ -6871,7 +6871,7 @@
    "diet": 13,
    "extra": 39,
    "fitness": 7,
-   "landmarks": 25,
+   "landmarks": 27,
    "streets": 5
   },
   "voyage": {
@@ -6910,27 +6910,25 @@
    "Ciril-Metodov trg (7)"
   ],
   "log": [
-   "overpass-api.de ok 62 38518ms",
-   "overpass-api.de ok 34 47290ms",
-   "overpass-api.de ok 157 35425ms",
-   "overpass-api.de HTTP 502 745ms",
-   "overpass-api.de ok 126 40188ms",
-   "overpass-api.de HTTP 502 282ms",
-   "overpass-api.de ok 106 40375ms",
-   "overpass-api.de HTTP 502 361ms",
-   "overpass-api.de ok 116 32004ms",
-   "overpass-api.de HTTP 502 361ms",
-   "overpass-api.de ok 13 47789ms",
-   "overpass-api.de HTTP 502 280ms",
-   "overpass-api.de ok 39 33777ms",
-   "overpass-api.de HTTP 502 379ms",
-   "overpass-api.de ok 7 43328ms",
-   "overpass-api.de ok 25 47615ms",
-   "overpass-api.de HTTP 502 381ms",
-   "overpass-api.de HTTP 502 285ms",
-   "overpass-api.de ok 105 25133ms",
+   "overpass-api.de ok 62 40776ms",
+   "overpass-api.de ok 34 33232ms",
+   "overpass-api.de HTTP 502 515ms",
+   "overpass-api.de ok 157 30002ms",
+   "overpass-api.de HTTP 502 514ms",
+   "overpass-api.de HTTP 502 486ms",
+   "overpass-api.de ok 126 37114ms",
+   "overpass-api.de ok 106 31269ms",
+   "overpass-api.de HTTP 502 516ms",
+   "overpass-api.de ok 116 28491ms",
+   "overpass-api.de ok 13 30021ms",
+   "overpass-api.de HTTP 502 482ms",
+   "overpass-api.de ok 39 30136ms",
+   "overpass-api.de ok 7 41047ms",
+   "overpass-api.de ok 27 40885ms",
+   "overpass-api.de HTTP 502 456ms",
+   "overpass-api.de ok 105 40495ms",
    "streets: 105 shops",
-   "fame: 147 of 147"
+   "fame: 149 of 149"
   ]
  },
  "helsinki": {
