@@ -13,7 +13,14 @@ for f in sorted(glob.glob(os.path.join(ROOT, "data", "sights", "*.json"))):
         if not tip: continue
         n += 1
         if BROKEN.search(tip) or len(tip) > 110 or "<" in tip or ">" in tip: FAILS.append(f"{city} {pid}: {tip}")
+# Hebrew place names shown in trips: no Wikipedia-title underscores ("גני_טווילרי" in Paris until 2026-12-05)
+nh = 0
+for f in sorted(glob.glob(os.path.join(ROOT, "data", "cities", "*.json"))):
+    city = os.path.basename(f)[:-5]
+    for hit in re.findall(r'"name:he":"([^"]*)"', open(f, encoding="utf-8").read()):
+        nh += 1
+        if "_" in hit: FAILS.append(f"{city} name:he: {hit}")
 for x in FAILS[:30]: print("BAD", x)
-print(f"tips checked: {n}")
+print(f"tips checked: {n}, Hebrew place names checked: {nh}")
 print("FAILS:", FAILS[:5] if FAILS else [])
 sys.exit(1 if FAILS else 0)

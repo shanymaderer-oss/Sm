@@ -74,13 +74,14 @@
     return out.sort((a, b) => streetScore(b) - streetScore(a)).slice(0, max);
   }
 
-  /* keep only the tags the app uses, so cached data stays small */
+  /* keep only the tags the app uses, so cached data stays small; a Hebrew name copied from a
+     Wikipedia title ("גני_טווילרי") gets its spaces back */
   const KEEP = ["name", "name:he", "name:en", "tourism", "historic", "amenity", "leisure", "natural", "shop", "building", "wikidata", "wikipedia",
     "website", "contact:website", "url", "phone", "contact:phone", "opening_hours", "fee", "charge", "cuisine", "heritage",
     "outdoor_seating", "diet:vegetarian", "diet:vegan", "diet:kosher", "wheelchair", "brand", "michelin:stars", "stars", "addr:street", "addr:housenumber", "reservation", "rooms", "beds", "religion", "man_made", "place", "highway", "area", "sport", "access"];
   const slim = els => els.map(e => ({
     type: e.type, id: e.id, lat: e.lat ?? e.center?.lat, lon: e.lon ?? e.center?.lon,
-    tags: Object.fromEntries(Object.entries(e.tags || {}).filter(([k]) => KEEP.includes(k)))
+    tags: Object.fromEntries(Object.entries(e.tags || {}).filter(([k]) => KEEP.includes(k)).map(([k, v]) => [k, k === "name:he" ? String(v).replace(/_/g, " ") : v]))
   })).filter(e => e.lat != null);
 
   /* ---------- Wikivoyage ---------- */
