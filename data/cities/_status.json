@@ -317,10 +317,10 @@
   ]
  },
  "prague": {
-  "at": "2026-11-30T13:57:08.080Z",
-  "seconds": 767,
+  "at": "2026-12-05T04:06:14.202Z",
+  "seconds": 704,
   "osm": {
-   "sights": 839,
+   "sights": 840,
    "sights2": 116,
    "restaurants": 450,
    "cafes": 300,
@@ -333,12 +333,12 @@
    "streets": 10
   },
   "voyage": {
-   "eat": 187,
-   "drink": 65,
+   "eat": 180,
+   "drink": 59,
    "buy": 13,
-   "see": 138,
-   "sleep": 96,
-   "withCoords": 513,
+   "see": 134,
+   "sleep": 93,
+   "withCoords": 480,
    "districts": 8
   },
   "wiki": {
@@ -368,24 +368,22 @@
    "Na Příkopě (8)"
   ],
   "log": [
-   "overpass-api.de ok 839 30494ms",
-   "overpass-api.de ok 116 53138ms",
-   "overpass-api.de ok 450 39056ms",
-   "overpass-api.de HTTP 502 461ms",
-   "overpass-api.de ok 300 32362ms",
-   "overpass-api.de HTTP 502 526ms",
-   "overpass-api.de ok 350 49665ms",
-   "overpass-api.de ok 300 40895ms",
-   "overpass-api.de ok 78 51116ms",
-   "overpass-api.de HTTP 502 455ms",
-   "overpass-api.de ok 200 42475ms",
-   "overpass-api.de HTTP 502 536ms",
-   "overpass-api.de HTTP 502 460ms",
-   "overpass-api.de ok 19 35912ms",
-   "overpass-api.de HTTP 502 460ms",
-   "overpass-api.de ok 150 39534ms",
-   "overpass-api.de ok 397 39189ms",
-   "streets: 397 shops",
+   "overpass-api.de ok 840 27250ms",
+   "overpass-api.de HTTP 502 465ms",
+   "overpass-api.de ok 116 37985ms",
+   "overpass-api.de ok 450 30974ms",
+   "overpass-api.de ok 300 34299ms",
+   "overpass-api.de ok 350 39967ms",
+   "overpass-api.de ok 300 37085ms",
+   "overpass-api.de ok 78 33054ms",
+   "overpass-api.de ok 200 37230ms",
+   "overpass-api.de HTTP 502 512ms",
+   "overpass-api.de HTTP 502 520ms",
+   "overpass-api.de ok 19 44675ms",
+   "overpass-api.de HTTP 502 512ms",
+   "overpass-api.de ok 150 33098ms",
+   "overpass-api.de ok 398 37646ms",
+   "streets: 398 shops",
    "wikidata HTTP 429",
    "wikidata HTTP 429",
    "wikidata HTTP 429",
@@ -396,7 +394,8 @@
    "wikidata HTTP 429",
    "wikidata HTTP 429",
    "wikidata HTTP 429",
-   "fame: 1040 of 1040"
+   "wikidata HTTP 429",
+   "fame: 1042 of 1042"
   ]
  },
  "budapest": {
