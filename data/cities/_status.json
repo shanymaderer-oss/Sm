@@ -7567,8 +7567,8 @@
   ]
  },
  "heraklion": {
-  "at": "2026-11-30T16:38:39.142Z",
-  "seconds": 563,
+  "at": "2026-12-05T05:25:46.279Z",
+  "seconds": 452,
   "osm": {
    "sights": 46,
    "sights2": 10,
@@ -7615,22 +7615,18 @@
    "Πλατεία Ελευθερίου Βενιζέλου (13)"
   ],
   "log": [
-   "overpass-api.de HTTP 502 498ms",
-   "overpass-api.de ok 46 38193ms",
-   "overpass-api.de ok 10 50052ms",
-   "overpass-api.de HTTP 502 497ms",
-   "overpass-api.de ok 102 32374ms",
-   "overpass-api.de ok 98 26488ms",
-   "overpass-api.de HTTP 502 520ms",
-   "overpass-api.de HTTP 502 511ms",
-   "overpass-api.de ok 49 40362ms",
-   "overpass-api.de ok 22 36104ms",
-   "overpass-api.de ok 4 27404ms",
-   "overpass-api.de ok 5 38883ms",
-   "overpass-api.de ok 3 50097ms",
-   "overpass-api.de ok 2 38112ms",
-   "overpass-api.de HTTP 502 415ms",
-   "overpass-api.de ok 71 32364ms",
+   "overpass-api.de ok 46 25628ms",
+   "overpass-api.de ok 10 28611ms",
+   "overpass-api.de ok 102 32314ms",
+   "overpass-api.de HTTP 502 517ms",
+   "overpass-api.de ok 98 32771ms",
+   "overpass-api.de ok 49 42344ms",
+   "overpass-api.de ok 22 32393ms",
+   "overpass-api.de ok 4 34241ms",
+   "overpass-api.de ok 5 38904ms",
+   "overpass-api.de ok 3 28841ms",
+   "overpass-api.de ok 2 27159ms",
+   "overpass-api.de ok 71 28015ms",
    "streets: 71 shops",
    "fame: 21 of 21"
   ]
