@@ -596,13 +596,71 @@ Answer with one JSON object: {"say":"...","actions":[...],"chips":["...","...","
   }
   // the stops that usually have a long line (a ticket to book ahead), each with its button
   function queueTip(t) {
-    const all = t.days.flatMap(d => d.stops).filter(s => !s.meal && !s.booked && s.booking?.needed && !FOOD.includes(s.kind)).slice(0, 3);
+    const all = t.days.flatMap(d => d.stops).filter(s => !s.meal && !s.booked && s.booking?.needed && !FOOD.includes(s.kind)).sort((a, b) => (b.early ? 1 : 0) - (a.early ? 1 : 0)).slice(0, 3);
     if (!all.length) return { say: "במסלול אין עכשיו מקום שצריך בו כרטיס מראש. כשאוסיף מקומות, אעדיף כאלה בלי תור.", acts: [] };
     const acts = all.slice(0, 2).map(s => {
       const u = U.safeUrl(s.booking.url) || `https://www.google.com/search?q=${encodeURIComponent(s.booking.query || `${s.local || s.name} ${t.cityEn || t.city} timed entry tickets`)}`;
       return U.act(`כרטיס עם שעת כניסה: ${cut(s.name)}`, then(() => window.open(u, "_blank", "noopener"), t, { n: s.name, s }));
     });
     return { say: `${/^[\u0590-\u05ff]/.test(all[0].name) ? "ב" : "ב-"}${list(all.map(s => `${s.name}${when(t, s)}`))} יש בדרך כלל תור. הכי טוב: כרטיס מראש עם שעת כניסה, ולהגיע בשעת הפתיחה.`, acts };
+  }
+  /* "we hate queues", in practice: in each day the best-known place with a line (a ticket to book ahead) becomes the first
+     sight of the day, at its opening hour on that date (by its hours; unknown hours: 09:00), and the day starts a little
+     earlier for it (not before 07:00, at most 90 minutes earlier; never a late landing day). A booking, a fixed hour, a
+     free tour or a stop with an appointment stays as it is. Returns what moved; the caller says it and offers to undo. */
+  function openingOn(t, di, s) {
+    let dt = null; try { dt = new Date(U.tripDates(t).start); dt.setDate(dt.getDate() + di); } catch {}
+    if (!dt || isNaN(dt) || !s.hours) return { m: 540, known: false };
+    let seen = false;
+    for (let m = 360; m <= 840; m += 15) {
+      const o = U.planner.isOpen(s.hours, new Date(dt.getFullYear(), dt.getMonth(), dt.getDate(), Math.floor(m / 60), m % 60));
+      if (o === true) return m <= 420 ? null : { m, known: true }; // open from early morning: no line at the door to beat
+      if (o === false) seen = true;
+    }
+    if (seen) return null; // closed all morning that day: not this day
+    // hours in words ("open daily, ... 08:30-19:15"): the earliest opening written there
+    const st = [...String(s.hours).matchAll(/(\d{1,2})[:.](\d{2})\s*[-–]\s*\d{1,2}[:.]\d{2}/g)].map(x => +x[1] * 60 + +x[2]).filter(m => m >= 420 && m <= 720);
+    return st.length ? { m: Math.min(...st), known: true } : { m: 540, known: false };
+  }
+  function queueEarly(t) {
+    const moved = [], touched = [], done = [];
+    t.days.forEach((d, di) => {
+      if ((d.startMin || 540) > 600 || d.biz) return;
+      const q = d.stops.filter(s => !s.meal && !FOOD.includes(s.kind) && s.booking?.needed && !fixedStop(s) && famous(t, s) && U.hasXY(s))
+        .sort((a, b) => (placeOf(t, b)?.fame || 0) + (b.must ? 100 : 0) - (placeOf(t, a)?.fame || 0) - (a.must ? 100 : 0))[0];
+      if (!q) return;
+      const op = openingOn(t, di, q);
+      if (!op) return;
+      const target = Math.max(op.m, 450), arr = () => { const m = /^(\d{1,2}):(\d{2})$/.exec(q.time || ""); return m ? +m[1] * 60 + +m[2] : null; };
+      const firstAct = d.stops.find(s => !s.meal);
+      if (firstAct === q && arr() != null && arr() >= target && arr() <= target + 30) return; // already there at opening
+      const keep = { stops: d.stops.slice(), startMin: d.startMin, manualOrder: d.manualOrder, times: d.stops.map(s => s.time) };
+      const orig = d.startMin || 540, rest = d.stops.filter(s => s !== q), head = rest.filter(s => s.meal === "hotel" || s.meal === "breakfast");
+      d.stops = [...head, q, ...rest.filter(s => !head.includes(s))]; d.manualOrder = true;
+      for (let n = 0; n < 5; n++) {
+        U.planner.assignTimes(d);
+        const a = arr(); if (a == null || (a >= target && a <= target + 15) || n === 4) break;
+        d.startMin = Math.min(660, Math.max(420, orig - 90, Math.round(((d.startMin || 540) - (a - target)) / 15) * 15));
+      }
+      const a = arr();
+      if (a == null || a < target || a > target + 30) { Object.assign(d, { stops: keep.stops, startMin: keep.startMin, manualOrder: keep.manualOrder }); d.stops.forEach((s, i) => { s.time = keep.times[i]; }); return; }
+      if (!/לפני התורים/.test(q.tip || "")) q.tip = `מגיעים בשעת הפתיחה, לפני התורים.${q.tip ? " " + q.tip : ""}`;
+      q.early = 1; d.route = null; d.legs = null; trimLate(d, done, new Set([q]));
+      moved.push({ name: q.name, label: d.label, time: q.time, known: op.known, earlier: (d.startMin || 540) < orig ? fmtHM(d.startMin) : "" }); touched.push(d);
+    });
+    return { moved, touched, gone: done.filter(x => x.c === "x" || x.c === "-").map(x => x.n) };
+  }
+  const QUEUE_DO = /(?:(?:תעביר|תעבירו|להעביר|תשים|תשימו|לשים|תסדר|תסדרו|לסדר|תזיז|תזיזו|להזיז)[^.?!]{0,50}(?:ל?שעת\s+ה?פתיחה|לפני\s+ה?תורים))|(?:(?:להגיע|נגיע|שנגיע|מגיעים)\s+(?:ל[^\s]+\s+)?לפני\s+ה?תורים)/;
+  function queueSay(r) {
+    if (!r.moved.length) return "";
+    const m = r.moved.map(x => `${x.name} ב${x.label} (${x.time})`);
+    const early = r.moved.filter(x => x.earlier).map(x => `${x.label} ב-${x.earlier}`);
+    return `כדי לעקוף את התורים העברתי לתחילת היום, סמוך לשעת הפתיחה: ${list(m)}.${r.moved.some(x => !x.known) ? " איפה שלא ידועות שעות הפתיחה שמתי 09:00, כדאי לבדוק באתר." : ""}${early.length ? ` בשביל זה היום מתחיל מוקדם יותר: ${list(early)}.` : ""}${r.gone.length ? ` כדי שהיום לא ייגמר מאוחר הורדתי: ${list(r.gone)}.` : ""}`;
+  }
+  function queueAll(t) {
+    const before = JSON.stringify(t.days), r = queueEarly(t), tip = queueTip(t);
+    if (!r.moved.length) return { say: tip.acts.length ? `המקומות עם התור כבר בשעת הפתיחה, או שאין להם זמן מוקדם יותר באותו יום. ${tip.say}` : tip.say, acts: tip.acts };
+    return bulkDone(t, before, `${queueSay(r)} ${tip.acts.length ? "והכי בטוח: כרטיס מראש עם שעת כניסה." : ""}`.trim(), r.touched, tip.acts);
   }
   // a statement about themselves, by itself: the trip changes to fit it now (on the device, also offline)
   function fitPrefs(t, got) {
@@ -623,7 +681,7 @@ Answer with one JSON object: {"say":"...","actions":[...],"chips":["...","...","
       says.push(r.swapped.length || r.gone.length ? `${r.swapped.length ? `החלפתי: ${r.swapped.slice(0, 4).join("; ")}${r.swapped.length > 4 ? ` ועוד ${r.swapped.length - 4}` : ""}.` : ""}${r.gone.length ? ` הורדתי: ${list(r.gone.slice(0, 4))}.` : ""}${r.kept.length ? ` לא נגעתי ב${list(r.kept.slice(0, 3))} (ביקשתם אותו, או שיש הזמנה או שעה קבועה).` : ""}`.trim()
         : r.kept.length ? `לא נגעתי ב${list(r.kept.slice(0, 3))}, כי ביקשתם אותו או שיש הזמנה או שעה קבועה.` : `אין עכשיו ${what} במסלול, ולא אוסיף.`);
     }
-    if (has("queue")) { const q = queueTip(t); says.push(q.say); extra.push(...q.acts); }
+    if (has("queue")) { const r = queueEarly(t), q = queueTip(t); r.touched.forEach(x => touched.add(x)); if (r.moved.length) says.push(queueSay(r)); says.push(r.moved.length && q.acts.length ? "והכי בטוח: כרטיס מראש עם שעת כניסה." : q.say); extra.push(...q.acts); }
     if (has("walk")) {
       const heavy = t.days.map((e, i) => ({ i, k: walk(e) })).sort((a, b) => b.k - a.k)[0];
       if (heavy && heavy.k > 4) { const txt = `פחות הליכה ב${t.days[heavy.i].label}`; says.push(`${t.days[heavy.i].label} הוא היום עם הכי הרבה הליכה (${heavy.k.toFixed(1)} ק"מ).`); extra.push(U.act(txt, async () => { await ask(t, txt); if (U.S.screen === "guide") U.rerenderKeepScroll(); })); }
@@ -651,6 +709,7 @@ Answer with one JSON object: {"say":"...","actions":[...],"chips":["...","...","
     if (DIET_Q.test(q) && DIET_DO.test(q)) return dietAll(t, q);
     if (KIDS_Q.test(q)) return kidsDay(t, q);
     if (SHORT_Q.test(q)) return dropDay(t, q);
+    if (QUEUE_DO.test(q)) return queueAll(t);
     return null;
   }
   const hm = x => { const m = /^(\d{1,2})[:.](\d{2})$/.exec(String(x || "").trim()) || /^(\d{1,2})$/.exec(String(x || "").trim()); return m && +m[1] < 24 ? +m[1] * 60 + (+m[2] || 0) : null; };
