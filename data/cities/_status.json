@@ -92,10 +92,10 @@
   ]
  },
  "rome": {
-  "at": "2026-11-30T14:00:27.186Z",
-  "seconds": 1047,
+  "at": "2026-12-05T04:03:15.457Z",
+  "seconds": 606,
   "osm": {
-   "sights": 0,
+   "sights": 505,
    "sights2": 117,
    "restaurants": 450,
    "cafes": 300,
@@ -108,12 +108,12 @@
    "streets": 14
   },
   "voyage": {
-   "eat": 58,
-   "drink": 16,
-   "buy": 15,
-   "see": 168,
-   "sleep": 136,
-   "withCoords": 364,
+   "eat": 66,
+   "drink": 14,
+   "buy": 8,
+   "see": 151,
+   "sleep": 122,
+   "withCoords": 333,
    "districts": 8
   },
   "wiki": {
@@ -143,31 +143,21 @@
    "Via del Tritone (18)"
   ],
   "log": [
-   "overpass-api.de HTTP 502 759ms",
-   "overpass-api.de HTTP 502 416ms",
-   "overpass-api.de HTTP 502 412ms",
-   "overpass.private.coffee timeout 60002ms",
-   "overpass.kumi.systems timeout 60000ms",
-   "overpass-api.de ok 117 33428ms",
-   "overpass-api.de HTTP 502 413ms",
-   "overpass-api.de ok 450 53914ms",
-   "overpass-api.de ok 300 41213ms",
-   "overpass-api.de ok 350 28489ms",
-   "overpass-api.de HTTP 502 417ms",
-   "overpass-api.de HTTP 502 412ms",
-   "overpass-api.de ok 235 35876ms",
-   "overpass-api.de HTTP 502 481ms",
-   "overpass-api.de HTTP 502 416ms",
-   "overpass-api.de ok 27 43230ms",
-   "overpass-api.de ok 200 47491ms",
-   "overpass-api.de HTTP 502 415ms",
-   "overpass-api.de HTTP 504 42761ms",
-   "overpass-api.de ok 5 49051ms",
-   "overpass-api.de ok 93 43162ms",
-   "overpass-api.de HTTP 502 412ms",
-   "overpass-api.de ok 882 25944ms",
+   "overpass-api.de HTTP 502 838ms",
+   "overpass-api.de ok 505 36529ms",
+   "overpass-api.de HTTP 502 462ms",
+   "overpass-api.de ok 117 27343ms",
+   "overpass-api.de ok 450 29445ms",
+   "overpass-api.de ok 300 27723ms",
+   "overpass-api.de ok 350 25680ms",
+   "overpass-api.de ok 235 36253ms",
+   "overpass-api.de ok 27 42236ms",
+   "overpass-api.de ok 200 34603ms",
+   "overpass-api.de ok 5 29591ms",
+   "overpass-api.de ok 93 30675ms",
+   "overpass-api.de HTTP 502 522ms",
+   "overpass-api.de ok 882 58109ms",
    "streets: 882 shops",
-   "kept 463 places from the last good data",
    "wikidata HTTP 429",
    "wikidata HTTP 429",
    "wikidata HTTP 429",
@@ -175,8 +165,7 @@
    "wikidata HTTP 429",
    "wikidata HTTP 429",
    "wikidata HTTP 429",
-   "wikidata HTTP 429",
-   "fame: 685 of 685"
+   "fame: 689 of 689"
   ]
  },
  "barcelona": {
