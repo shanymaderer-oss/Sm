@@ -6140,8 +6140,8 @@
   ]
  },
  "valletta": {
-  "at": "2026-11-30T17:40:13.526Z",
-  "seconds": 814,
+  "at": "2026-12-05T06:35:23.738Z",
+  "seconds": 590,
   "osm": {
    "sights": 80,
    "sights2": 36,
@@ -6152,7 +6152,8 @@
    "diet": 1,
    "extra": 52,
    "fitness": 5,
-   "landmarks": 11
+   "landmarks": 11,
+   "streets": 6
   },
   "voyage": {
    "eat": 16,
@@ -6190,26 +6191,24 @@
    "Triq Manwel Dimech (6)"
   ],
   "log": [
-   "overpass-api.de HTTP 502 470ms",
-   "overpass-api.de ok 80 42103ms",
-   "overpass-api.de ok 36 48377ms",
-   "overpass-api.de HTTP 502 447ms",
-   "overpass-api.de ok 216 34061ms",
-   "overpass-api.de ok 89 31676ms",
-   "overpass-api.de HTTP 502 387ms",
-   "overpass-api.de ok 154 32405ms",
-   "overpass-api.de HTTP 502 390ms",
-   "overpass-api.de ok 116 41753ms",
-   "overpass-api.de ok 1 43021ms",
-   "overpass-api.de ok 52 43008ms",
-   "overpass-api.de ok 5 32825ms",
-   "overpass-api.de HTTP 502 285ms",
-   "overpass-api.de ok 11 44776ms",
-   "overpass-api.de HTTP 502 387ms",
-   "overpass-api.de HTTP 502 403ms",
-   "overpass-api.de HTTP 502 381ms",
-   "overpass.private.coffee timeout 60001ms",
-   "overpass.kumi.systems timeout 60001ms",
+   "overpass-api.de ok 80 36704ms",
+   "overpass-api.de HTTP 504 39425ms",
+   "overpass-api.de ok 36 33501ms",
+   "overpass-api.de ok 216 33436ms",
+   "overpass-api.de ok 89 32636ms",
+   "overpass-api.de HTTP 502 486ms",
+   "overpass-api.de ok 154 27887ms",
+   "overpass-api.de ok 116 24660ms",
+   "overpass-api.de ok 1 40905ms",
+   "overpass-api.de HTTP 502 512ms",
+   "overpass-api.de HTTP 502 486ms",
+   "overpass-api.de ok 52 45594ms",
+   "overpass-api.de ok 5 28930ms",
+   "overpass-api.de HTTP 502 454ms",
+   "overpass-api.de ok 11 37565ms",
+   "overpass-api.de HTTP 502 486ms",
+   "overpass-api.de ok 111 40269ms",
+   "streets: 111 shops",
    "fame: 167 of 167"
   ]
  },
