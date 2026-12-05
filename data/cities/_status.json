@@ -8166,8 +8166,8 @@
   ]
  },
  "colombo": {
-  "at": "2026-11-30T17:27:34.251Z",
-  "seconds": 706,
+  "at": "2026-12-05T06:05:26.663Z",
+  "seconds": 645,
   "osm": {
    "sights": 13,
    "sights2": 13,
@@ -8178,8 +8178,7 @@
    "diet": 3,
    "extra": 13,
    "fitness": 5,
-   "landmarks": 4,
-   "streets": 1
+   "landmarks": 4
   },
   "voyage": {
    "eat": 16,
@@ -8213,27 +8212,24 @@
    "Sir James Peiris Mawatha (7)"
   ],
   "log": [
-   "overpass-api.de ok 13 45587ms",
-   "overpass-api.de ok 13 43012ms",
-   "overpass-api.de ok 78 43706ms",
-   "overpass-api.de HTTP 502 554ms",
-   "overpass-api.de HTTP 502 555ms",
-   "overpass-api.de ok 19 32046ms",
-   "overpass-api.de HTTP 502 398ms",
-   "overpass-api.de ok 103 42091ms",
-   "overpass-api.de HTTP 502 398ms",
-   "overpass-api.de HTTP 502 393ms",
-   "overpass-api.de ok 43 38106ms",
-   "overpass-api.de HTTP 502 395ms",
-   "overpass-api.de ok 3 32078ms",
-   "overpass-api.de HTTP 502 402ms",
-   "overpass-api.de ok 13 36345ms",
-   "overpass-api.de ok 5 47706ms",
-   "overpass-api.de HTTP 502 397ms",
-   "overpass-api.de ok 4 52203ms",
-   "overpass-api.de HTTP 504 54871ms",
-   "overpass-api.de ok 52 34446ms",
-   "streets: 52 shops",
+   "overpass-api.de ok 13 33268ms",
+   "overpass-api.de ok 13 32289ms",
+   "overpass-api.de HTTP 502 476ms",
+   "overpass-api.de ok 78 37834ms",
+   "overpass-api.de ok 19 44008ms",
+   "overpass-api.de ok 103 28463ms",
+   "overpass-api.de ok 43 38057ms",
+   "overpass-api.de HTTP 502 487ms",
+   "overpass-api.de ok 3 34048ms",
+   "overpass-api.de ok 13 48498ms",
+   "overpass-api.de HTTP 502 513ms",
+   "overpass-api.de ok 5 45974ms",
+   "overpass-api.de ok 4 27809ms",
+   "overpass-api.de HTTP 502 487ms",
+   "overpass-api.de HTTP 502 517ms",
+   "overpass-api.de HTTP 502 501ms",
+   "overpass.private.coffee Unexpected token '<', \"<?xml vers\"... is not valid JSON 499ms",
+   "overpass.kumi.systems Unexpected token '<', \"<?xml vers\"... is not valid JSON 515ms",
    "fame: 34 of 34"
   ]
  },
