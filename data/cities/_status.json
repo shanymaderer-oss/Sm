@@ -10261,8 +10261,8 @@
   ]
  },
  "pisa": {
-  "at": "2026-11-30T18:06:20.887Z",
-  "seconds": 576,
+  "at": "2026-12-05T06:54:17.566Z",
+  "seconds": 530,
   "osm": {
    "sights": 93,
    "sights2": 7,
@@ -10311,21 +10311,22 @@
    "Via Giosuè Carducci (8)"
   ],
   "log": [
-   "overpass-api.de ok 93 51015ms",
-   "overpass-api.de ok 7 31780ms",
-   "overpass-api.de ok 200 39517ms",
-   "overpass-api.de ok 126 41921ms",
-   "overpass-api.de ok 102 29282ms",
-   "overpass-api.de ok 64 39112ms",
-   "overpass-api.de ok 2 42983ms",
-   "overpass-api.de HTTP 502 418ms",
-   "overpass-api.de HTTP 502 412ms",
-   "overpass-api.de ok 62 30234ms",
-   "overpass-api.de ok 8 40150ms",
-   "overpass-api.de ok 32 34936ms",
-   "overpass-api.de HTTP 502 410ms",
-   "overpass-api.de HTTP 502 409ms",
-   "overpass-api.de ok 185 35800ms",
+   "overpass-api.de HTTP 502 512ms",
+   "overpass-api.de HTTP 502 513ms",
+   "overpass-api.de ok 93 32385ms",
+   "overpass-api.de HTTP 502 486ms",
+   "overpass-api.de ok 7 27751ms",
+   "overpass-api.de ok 200 34690ms",
+   "overpass-api.de ok 126 34870ms",
+   "overpass-api.de ok 102 26465ms",
+   "overpass-api.de ok 64 30838ms",
+   "overpass-api.de ok 2 50862ms",
+   "overpass-api.de ok 62 31549ms",
+   "overpass-api.de ok 8 30502ms",
+   "overpass-api.de HTTP 502 511ms",
+   "overpass-api.de ok 32 34140ms",
+   "overpass-api.de HTTP 502 453ms",
+   "overpass-api.de ok 185 37084ms",
    "streets: 185 shops",
    "fame: 174 of 174"
   ]
