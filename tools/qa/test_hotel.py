@@ -73,16 +73,21 @@ async def main():
         firsts = [d["stops"][0] for d in t["days"]]
         check(all(s.get("meal") == "hotel" for s in firsts), "every day starts from the hotel")
         if h:
-            avg = lambda tr: sum(km(h, s) for d in tr["days"] for s in d["stops"] if s.get("meal") != "hotel") / max(1, sum(1 for d in tr["days"] for s in d["stops"] if s.get("meal") != "hotel"))
-            a0, a1 = avg(base), avg(t)
+            stops = lambda tr: [s for d in tr["days"] for s in d["stops"] if s.get("meal") != "hotel"]
             # each day is one area and the must-sees are spread over the city, so a far day can stay; what the hotel changes
             # is how much of the trip is close to it: a bigger share of the stops within a kilometer (days that run late lose
-            # their last sights, so the count alone can drop), and the average no farther than before (10%)
-            stops = lambda tr: [s for d in tr["days"] for s in d["stops"] if s.get("meal") != "hotel"]
-            near = lambda tr: sum(1 for s in stops(tr) if km(h, s) <= 1)
-            n0, n1 = near(base), near(t)
-            c0, c1 = len(stops(base)), len(stops(t))
-            check(n1 / max(1, c1) > n0 / max(1, c0) and a1 <= a0 * 1.1, f"the trip stays closer to the hotel ({n0}/{c0} stops within 1 km without it, {n1}/{c1} with it; {a0:.2f} km on average without it, {a1:.2f} with it)")
+            # their last sights, so the count alone can drop), and the average no farther than before (10%).
+            # Measured with a hotel by Termini, an area a 3-day trip without a hotel does not reach: since Rome's data of
+            # 5.12 the trip without a hotel already has a Vatican day, so next to the Vatican there is nothing left to change.
+            tc = await build("Palladium Palace"); hc = tc.get("hotel")
+            check(bool(hc) and "Palladium" in hc["name"], f"a hotel by Termini is found ({hc and hc['name']})")
+            if hc:
+                avg = lambda tr: sum(km(hc, s) for s in stops(tr)) / max(1, len(stops(tr)))
+                a0, a1 = avg(base), avg(tc)
+                near = lambda tr: sum(1 for s in stops(tr) if km(hc, s) <= 1)
+                n0, n1 = near(base), near(tc)
+                c0, c1 = len(stops(base)), len(stops(tc))
+                check(n1 / max(1, c1) > n0 / max(1, c0) and a1 <= a0 * 1.1, f"the trip stays closer to the hotel ({n0}/{c0} stops within 1 km without it, {n1}/{c1} with it; {a0:.2f} km on average without it, {a1:.2f} with it)")
             # leaving the hotel takes no time: the first stop of the day is not later than without a hotel
             first = lambda tr: [next(s["time"] for s in d["stops"] if s.get("meal") != "hotel") for d in tr["days"]]
             f0, f1 = first(base), first(t)
