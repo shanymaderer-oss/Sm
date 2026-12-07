@@ -5369,8 +5369,8 @@
   ]
  },
  "reykjavik": {
-  "at": "2026-12-05T05:03:29.236Z",
-  "seconds": 542,
+  "at": "2026-12-07T15:42:06.409Z",
+  "seconds": 884,
   "osm": {
    "sights": 23,
    "sights2": 36,
@@ -5381,8 +5381,7 @@
    "diet": 5,
    "extra": 15,
    "fitness": 5,
-   "landmarks": 6,
-   "streets": 2
+   "landmarks": 6
   },
   "voyage": {
    "eat": 26,
@@ -5417,22 +5416,31 @@
    "Skólavörðustígur (9)"
   ],
   "log": [
-   "overpass-api.de ok 23 28954ms",
-   "overpass-api.de ok 36 33577ms",
-   "overpass-api.de ok 123 25653ms",
-   "overpass-api.de ok 60 40379ms",
-   "overpass-api.de ok 104 35764ms",
-   "overpass-api.de ok 69 24462ms",
-   "overpass-api.de ok 5 35617ms",
-   "overpass-api.de ok 15 36961ms",
-   "overpass-api.de HTTP 502 466ms",
-   "overpass-api.de HTTP 502 517ms",
-   "overpass-api.de ok 5 49471ms",
-   "overpass-api.de HTTP 502 466ms",
+   "overpass-api.de ok 23 43295ms",
+   "overpass-api.de ok 36 45568ms",
+   "overpass-api.de HTTP 502 453ms",
+   "overpass-api.de ok 123 37827ms",
+   "overpass-api.de HTTP 502 454ms",
+   "overpass-api.de HTTP 502 519ms",
+   "overpass-api.de ok 60 59126ms",
+   "overpass-api.de HTTP 502 457ms",
+   "overpass-api.de ok 104 54149ms",
+   "overpass-api.de HTTP 502 457ms",
+   "overpass-api.de HTTP 502 520ms",
+   "overpass-api.de ok 69 47534ms",
+   "overpass-api.de HTTP 504 55073ms",
+   "overpass-api.de ok 5 42440ms",
+   "overpass-api.de HTTP 502 456ms",
+   "overpass-api.de ok 15 40323ms",
+   "overpass-api.de HTTP 502 453ms",
+   "overpass-api.de ok 5 43540ms",
+   "overpass-api.de HTTP 502 525ms",
+   "overpass-api.de ok 6 46334ms",
+   "overpass-api.de HTTP 502 453ms",
    "overpass-api.de HTTP 502 518ms",
-   "overpass-api.de ok 6 40708ms",
-   "overpass-api.de ok 63 36619ms",
-   "streets: 63 shops",
+   "overpass-api.de HTTP 502 515ms",
+   "overpass.private.coffee Unexpected token '<', \"<?xml vers\"... is not valid JSON 518ms",
+   "overpass.kumi.systems Unexpected token '<', \"<?xml vers\"... is not valid JSON 540ms",
    "fame: 77 of 77"
   ]
  },
