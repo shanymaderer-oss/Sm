@@ -67,7 +67,8 @@ async def main():
         if seen.get("free"):
             d3 = (await trip())["days"][2]["stops"]
             v = [s for s in d3 if s.get("at") == 660]
-            check(len(v) == 1 and v[0]["name"] == seen["free"] and v[0].get("kindHe") == "כניסה חינם", f"the free place is in day 3 at 11:00 ({[(s.get('time'), s['name'], s.get('kindHe')) for s in d3]})")
+            # the agent's list may add the Hebrew name in brackets ("Accademia di San Luca (האקדמיה של סן לוקא)"); the stop keeps the place's own name
+            check(len(v) == 1 and v[0]["name"] == re.sub(r" \([^()]*\)$", "", seen["free"]) and v[0].get("kindHe") == "כניסה חינם", f"the free place is in day 3 at 11:00 ({[(s.get('time'), s['name'], s.get('kindHe')) for s in d3]})")
             texts = await pg.locator("#log .msg.bot:last-child [data-gact]").all_inner_texts()
             check(any(seen["free"][:15] in x for x in texts), f"a button for its site or map ({texts})")
         # 3. without the smart guide: the device puts the tour in the day by itself

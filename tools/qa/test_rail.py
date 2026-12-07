@@ -69,6 +69,10 @@ async def main():
         check(all(l["best"] == 1 for l in legs if l["ride"]), "when a line is faster than walking, it is the easiest")
         await pg.click("text=לפני הטיסה"); await pg.click("[data-move=transit]"); await pg.wait_for_selector(".triphero", timeout=25000); await pg.wait_for_timeout(1500)
         if not await pg.locator(".ride").count() and await pg.locator("text=המסלול").count(): await pg.click("text=המסלול >> nth=0"); await pg.wait_for_timeout(1500)
+        # like the legs above: the far leg with a line may be on another day, depending on the week's city data and the date
+        for i in range(await pg.locator(".daytab").count()):
+            if await pg.locator(".ride").count(): break
+            await pg.click(f".daytab >> nth={i}"); await pg.wait_for_timeout(2500)
         await pg.wait_for_selector(".ride", timeout=15000)
         rides = await pg.evaluate("[...document.querySelectorAll('.ride')].map(x=>x.innerText)")
         print("rides:", rides[:3])

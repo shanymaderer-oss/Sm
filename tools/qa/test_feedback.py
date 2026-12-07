@@ -40,9 +40,11 @@ async def main():
         # feedback from the home screen link
         await pg.click("#nav button[data-k=home]"); await pg.wait_for_selector("#homeFb")
         await pg.click("#homeFb"); await pg.wait_for_selector("#fbText")
-        # the settings screen is loaded on demand and focuses the box a moment after it is drawn
-        try: await pg.wait_for_function("document.activeElement && document.activeElement.id === 'fbText'", timeout=3000)
-        except Exception: pass
+        # the settings screen is loaded on demand and focuses the box a moment after it is drawn. Polled from here:
+        # wait_for_function evaluates its predicate with eval, which the site's CSP (no unsafe-eval) refuses at once
+        for _ in range(30):
+            if await pg.evaluate("document.activeElement && document.activeElement.id") == "fbText": break
+            await pg.wait_for_timeout(100)
         check(await pg.evaluate("document.activeElement.id") == "fbText", "the link opens the feedback box, ready to type")
         await pg.click("#fbSend"); await pg.wait_for_timeout(200)
         check("כמה מילים" in await pg.inner_text("#fbStatus"), "an empty note is not sent")
