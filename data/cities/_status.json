@@ -1,12 +1,12 @@
 {
  "paris": {
-  "at": "2026-12-05T04:05:11.850Z",
-  "seconds": 703,
+  "at": "2026-12-07T13:45:13.220Z",
+  "seconds": 960,
   "osm": {
-   "sights": 752,
+   "sights": 751,
    "sights2": 250,
    "restaurants": 450,
-   "cafes": 300,
+   "cafes": 0,
    "hotels": 350,
    "shopping": 300,
    "diet": 250,
@@ -16,12 +16,12 @@
    "streets": 14
   },
   "voyage": {
-   "eat": 75,
-   "drink": 40,
-   "buy": 39,
-   "see": 96,
-   "sleep": 90,
-   "withCoords": 216,
+   "eat": 77,
+   "drink": 32,
+   "buy": 51,
+   "see": 108,
+   "sleep": 112,
+   "withCoords": 268,
    "districts": 8
   },
   "wiki": {
@@ -51,21 +51,29 @@
    "Rue de Rivoli (20)"
   ],
   "log": [
-   "overpass-api.de ok 752 35996ms",
-   "overpass-api.de ok 250 31984ms",
-   "overpass-api.de ok 450 32597ms",
-   "overpass-api.de ok 300 27246ms",
-   "overpass-api.de ok 350 49645ms",
-   "overpass-api.de ok 300 43371ms",
-   "overpass-api.de ok 250 31807ms",
-   "overpass-api.de HTTP 502 472ms",
-   "overpass-api.de ok 200 28392ms",
-   "overpass-api.de ok 150 31772ms",
+   "overpass-api.de ok 751 52855ms",
+   "overpass-api.de HTTP 502 519ms",
+   "overpass-api.de ok 250 40906ms",
+   "overpass-api.de ok 450 50958ms",
+   "overpass-api.de HTTP 502 517ms",
+   "overpass-api.de HTTP 502 517ms",
+   "overpass-api.de HTTP 502 517ms",
+   "overpass.private.coffee Unexpected token '<', \"<?xml vers\"... is not valid JSON 995ms",
+   "overpass.kumi.systems Unexpected token '<', \"<?xml vers\"... is not valid JSON 1361ms",
+   "overpass-api.de ok 350 50191ms",
+   "overpass-api.de ok 300 55655ms",
+   "overpass-api.de ok 250 49933ms",
+   "overpass-api.de HTTP 502 516ms",
+   "overpass-api.de HTTP 502 465ms",
+   "overpass-api.de ok 200 43442ms",
    "overpass-api.de HTTP 502 515ms",
-   "overpass-api.de ok 150 50188ms",
-   "overpass-api.de HTTP 502 470ms",
-   "overpass-api.de ok 1923 44860ms",
+   "overpass-api.de ok 150 47902ms",
+   "overpass-api.de ok 150 37040ms",
+   "overpass-api.de HTTP 502 516ms",
+   "overpass-api.de HTTP 502 467ms",
+   "overpass-api.de ok 1923 50812ms",
    "streets: 1923 shops",
+   "kept 295 places from the last good data",
    "wikidata HTTP 429",
    "wikidata HTTP 429",
    "wikidata HTTP 429",
@@ -76,8 +84,7 @@
    "wikidata HTTP 429",
    "wikidata HTTP 429",
    "wikidata HTTP 429",
-   "wikidata HTTP 429",
-   "fame: 1129 of 1129"
+   "fame: 1130 of 1130"
   ]
  },
  "rome": {
