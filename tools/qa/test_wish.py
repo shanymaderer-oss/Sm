@@ -150,6 +150,12 @@ async def main():
     acro=[s["name"] for d in t["days"] for s in d["stops"] if re.search(r"אקרופוליס|Acropolis|Ακρόπολ",(s.get("local") or "")+" "+s["name"]) and not re.search(r"Museum|Μουσείο|מוזיאון",(s.get("local") or "")+" "+s["name"])]
     ok=len(acro)==1; print("ONCE","ok " if ok else "BAD","the Acropolis once in Athens ->",acro)
     if not ok: FAILS.append("acropolis once")
+    # 2026-12-08: "פארק רטירו" put Parque del Retiro on day 2 and Hebrew Wikipedia's "רטירו" on day 3; "כבר היינו ברטירו" keeps it out
+    for txt,n in [("פארק רטירו, הפראדו, טאפאס",1),("כבר היינו ברטירו, טאפאס",0)]:
+      t=await pg.evaluate("""async ([q,notes]) => await Masa.planner.build({ query:q, days:3, interests:["history"], budget:"בינוני", pace:"מאוזן", diet:"הכול", move:"walk", notes, start:"2026-12-01", people:2 }, ()=>{}, null)""",["מדריד",txt])
+      ret=[s["name"] for d in t["days"] for s in d["stops"] if re.search(r"Parque del Retiro|רטירו",(s.get("local") or "")+" "+s["name"])]
+      ok=len(ret)==n; print("ONCE","ok " if ok else "BAD",f"Retiro {n} time(s) in Madrid:",txt,"->",ret)
+      if not ok: FAILS.append("retiro "+txt)
     # 2026-11-12: Wikipedia articles about events (a famous concert, attacks, sieges) are not places: "קונצרט" in Vienna
     # matched "קונצרט השנה החדשה בווינה" and put a Brahms statue in the trip
     for city,txt,bad,want in [("וינה","רוצים לשמוע קונצרט של מוזיקה קלאסית בערב",["Brahms","קונצרט השנה"],None),
