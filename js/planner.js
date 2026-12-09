@@ -1483,7 +1483,7 @@ Masa.planner = (() => {
     // the restaurants the smart guide knows to be good: dinner goes a little farther for one (budget trips eat simpler)
     const picked = restaurants.filter(p => p.pick === "good" || (p.pick === "fine" && budget !== "חסכוני"));
     const cafes = by(["cafe", "bakery"]);
-    const treatsAll = by(["dessert", "market", "deli", "bakery"]), sitDown = by(["cafe", "dessert"]); // "deli" only when asked (see avoid above)
+    const treatsAll = by(["dessert", "market", "deli", "bakery"]), sitDown = by(["cafe", "dessert"]), cafeSeats = by(["cafe"]); // "deli" only when asked (see avoid above)
     const kosherFood = opts.diet === "כשר" ? by(["cafe", "bakery", "dessert"]).filter(p => p.kosher && !p.brand) : null; // breakfast: places open in the morning
     const bars = by(["bar", "club"]);
     const cuisinesUsed = {};
@@ -1552,13 +1552,13 @@ Masa.planner = (() => {
       const lunch = biz ? null : named.lunch || mealPick(anchor, M.lunch[0], M.lunch[1], lunchExtra);
       if (lunch) list.splice(at, 0, { p: lunch, meal: "lunch" });
       // a café or bakery they named is a sweet break even when food was not picked as an interest
-      if ((wantFood && !biz && g.length >= 2) || named.treat || (wish?.senior && !biz)) {
+      if ((wantFood && !biz && g.length >= 2) || named.treat || ((wish?.senior || wish?.cafeBreak) && !biz)) {
         const ti = Math.min(list.length, at + 2);
         const dayKinds = new Set(list.map(x => x.p.kind));
         // kosher: a kosher sweet place or a market to walk through first
-        const treats = wish?.senior ? sitDown : treatsAll;
+        const treats = wish?.senior || wish?.cafeBreak ? sitDown : treatsAll; // older travelers and "קפה ועוגה" sit down in a café
         const tl = kosherFood ? treats.filter(t => !dayKinds.has(t.kind) && (t.kosher || t.kind === "market")) : null;
-        const tr = named.treat || (tl && (nearBest(tl, list[ti - 1]?.p || anchor, 1.5))) || nearBest(treats.filter(t => !dayKinds.has(t.kind)), list[ti - 1]?.p || anchor, 0.8) || nearBest(treats.filter(t => !dayKinds.has(t.kind)), list[ti - 1]?.p || anchor, 1.5);
+        const tr = named.treat || (tl && (nearBest(tl, list[ti - 1]?.p || anchor, 1.5))) || (wish?.cafeBreak && (nearBest(cafeSeats, list[ti - 1]?.p || anchor, 0.8) || nearBest(cafeSeats, list[ti - 1]?.p || anchor, 1.5))) || nearBest(treats.filter(t => !dayKinds.has(t.kind)), list[ti - 1]?.p || anchor, 0.8) || nearBest(treats.filter(t => !dayKinds.has(t.kind)), list[ti - 1]?.p || anchor, 1.5);
         if (tr && kosherFood && !tr.kosher && tr.kind !== "market" && !named.treat) tr._dietMiss = true;
         if (tr) list.splice(ti, 0, { p: tr, meal: "treat" });
       }

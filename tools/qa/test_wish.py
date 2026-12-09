@@ -47,6 +47,7 @@ NAMED=[("פריז","רוצים לראות את מונמארטר","Montmartre",No
 FLAGS=[("רוצים מרחצאות",'baths',True),("חמאם טורקי",'baths',True),("thermal baths",'baths',True),("בלי ספא",'baths',False),("ספארי",'baths',False),("רוצים לראות את ספאקה נאפולי",'baths',False),
        ("חם לנו, נעדיף מקומות סגורים כשיורד גשם",'indoor',True),("if it rains, indoors",'indoor',True),("אוהבים פארקים",'indoor',False),
        ("אוהבים כדורגל",'football',True),("רוצים לראות משחק בסטדיום",'football',True),("בלי כדורגל",'football',False),("soccer fans",'football',True),
+       ("קפה ועוגה",'cafeBreak',True),("תה של אחר הצהריים",'cafeBreak',True),("afternoon tea",'cafeBreak',True),("בלי קפה ועוגה",'cafeBreak',False),("קפה טוב",'cafeBreak',False),
        # 2026-11-14: "הפסקות לשבת" is sitting down, not the Sabbath; the Sabbath itself still is
        ("עם סבא וסבתא, קצב איטי, הרבה הפסקות לשבת",'shabbat',False),("רוצים מקום לשבת עם קפה",'shabbat',False),("ולשבת על הדשא",'shabbat',False),
        ("אנחנו שומרים שבת",'shabbat',True),("בשבת לא נוסעים",'shabbat',True),("מה פתוח בשבתות?",'shabbat',True),("shabbat observant",'shabbat',True),
@@ -156,6 +157,13 @@ async def main():
       ret=[s["name"] for d in t["days"] for s in d["stops"] if re.search(r"Parque del Retiro|רטירו",(s.get("local") or "")+" "+s["name"])]
       ok=len(ret)==n; print("ONCE","ok " if ok else "BAD",f"Retiro {n} time(s) in Madrid:",txt,"->",ret)
       if not ok: FAILS.append("retiro "+txt)
+    # 2026-12-09: "קפה ועוגה" was "לא הבנו" in Vienna; now every sweet break is a sit-down café or dessert place, not a market stall
+    for city,txt in [("וינה","שווקי חג המולד, קפה ועוגה"),("לונדון","תה של אחר הצהריים, שוק בורו")]:
+      t=await pg.evaluate("""async ([q,notes]) => await Masa.planner.build({ query:q, days:3, interests:["history","food"], budget:"בינוני", pace:"מאוזן", diet:"הכול", move:"walk", notes, start:"2026-12-01", people:2 }, ()=>{}, null)""",[city,txt])
+      tr=[(s["name"],s.get("kind")) for d in t["days"] for s in d["stops"] if s.get("meal")=="treat"]
+      ok=len(tr)==len(t["days"]) and all(k in ("cafe","dessert") for _,k in tr) and not t["wish"]["unread"]
+      print("CAFE","ok " if ok else "BAD",city,txt,"->",tr,t["wish"]["unread"])
+      if not ok: FAILS.append("cafe break "+city)
     # 2026-11-12: Wikipedia articles about events (a famous concert, attacks, sieges) are not places: "קונצרט" in Vienna
     # matched "קונצרט השנה החדשה בווינה" and put a Brahms statue in the trip
     for city,txt,bad,want in [("וינה","רוצים לשמוע קונצרט של מוזיקה קלאסית בערב",["Brahms","קונצרט השנה"],None),

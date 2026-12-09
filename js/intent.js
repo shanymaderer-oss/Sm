@@ -95,6 +95,8 @@ Masa.intent = (() => {
     T([word("שו(?:ק(?!ולד|ו(?=\\s|$))|וקים)"), word("סוק(?:ים)?(?=[\\s,.]|$)"), word("בזאר"), /\b(markets?|souks?|souqs?|bazaars?)\b/], { add: ["food"], boost: { market: 5 }, label: "שווקים" }),
     T([word("גלידה"), word("קינוח"), word("מתוק"), word("עוגות"), word("שוקולד"), /\b(gelato|ice cream|dessert|sweets)\b/], { boost: { dessert: 4 }, label: "קינוחים וגלידה" }),
     T([word("בתי קפה"), word("בית קפה"), word("קפה טוב"), /\b(coffee|cafes?)\b/], { boost: { cafe: 3 }, label: "בתי קפה טובים" }),
+    // "קפה ועוגה" (Vienna) and afternoon tea (London) are a sit-down break in a café every day, not a market stall; it was "לא הבנו"
+    T([word("קפה ועוג(?:ה|ות)"), word("עוג(?:ה|ות) וקפה"), word("תה של אחר ה?צהריים"), word("תה של אחה[\"״]?צ"), word("אפטרנון טי"), word("היי טי"), /\b(afternoon tea|high tea|kaffee und kuchen)\b/], { cafeBreak: true, boost: { cafe: 3, dessert: 2 }, label: "קפה ועוגה: הפסקה מתוקה בבית קפה בכל יום" }),
     T([word("יין"), word("יקב"), /\bwine\b/], { wine: true, label: "ברים ליין" }),
     T([word("בשר"), word("סטייק"), /\b(meat|steak)\b/], { cuisine: ["steak", "grill", "barbecue", "bbq"], label: "בשרים" }, { diet: "צמחוני", label: "בלי בשר: אוכל צמחוני" }),
     // what interests them
@@ -228,7 +230,7 @@ Masa.intent = (() => {
         (eff.avoid || []).forEach(x => w.avoid.add(x));
         for (const [k, v] of Object.entries(eff.boost || {})) w.boost[k] = Math.max(w.boost[k] || 0, v);
         for (const k of ["diet", "mobility", "pace", "budget", "move", "start"]) if (eff[k] != null && !(k === "mobility" && eff.softMobility && w.mobility) && !(k === "diet" && w.diet === "טבעוני" && eff[k] === "צמחוני")) w[k] = eff[k]; // "טבעונים, בלי בשר" stays vegan
-        for (const k of ["kids", "romantic", "shabbat", "local", "wine", "stores", "sunset", "rooftop", "offbeat", "famous", "free", "jewish", "cheapFood", "baths", "indoor", "cold", "music", "canals", "football", "fitness", "biz", "streetArt", "xmas", "senior", "teens"]) if (eff[k]) w[k] = true;
+        for (const k of ["kids", "romantic", "shabbat", "local", "wine", "stores", "sunset", "rooftop", "offbeat", "famous", "free", "jewish", "cheapFood", "baths", "indoor", "cold", "music", "canals", "football", "fitness", "biz", "streetArt", "xmas", "senior", "teens", "cafeBreak"]) if (eff[k]) w[k] = true;
         if (eff.cuisine) w.likeCuisine.push(...eff.cuisine);
         say(eff.label);
       }
