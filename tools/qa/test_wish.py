@@ -76,7 +76,9 @@ async def main():
       if not ok: FAILS.append(txt)
     # 2026-11-24: a kind of food inside a place's name is not a meal ("המדרגות הספרדיות" asked for a Spanish restaurant in Rome)
     for txt,want in [("רוצים לראות את המדרגות הספרדיות ואת מזרקת טרווי",[]),("הגן היפני",[]),("הרובע הצרפתי",[]),("בית הכנסת הספרדי",[]),
-                     ("אוהבים אוכל ספרדי",["spanish","tapas"]),("מסעדה יפנית",["japanese","sushi","ramen"]),("ארוחה יוונית ליד הנמל",["greek"])]:
+                     ("אוהבים אוכל ספרדי",["spanish","tapas"]),("מסעדה יפנית",["japanese","sushi","ramen"]),("ארוחה יוונית ליד הנמל",["greek"]),
+                     # 2026-12-10: a famous dish names its kitchen ("גולאש" was silently dropped in Budapest)
+                     ("רוצים לאכול גולאש",["hungarian","goulash"]),("פאייה ליד הים",["paella","spanish"]),("שניצל וינאי",["schnitzel","austrian"]),("בלי שניצל",[])]:
       got=await pg.evaluate("t=>Masa.intent.parse(t).likeCuisine",txt)
       ok=got==want; print("CUISINE","ok " if ok else "BAD",txt,"->",got)
       if not ok: FAILS.append(txt)
@@ -164,6 +166,11 @@ async def main():
       ok=len(tr)==len(t["days"]) and all(k in ("cafe","dessert") for _,k in tr) and not t["wish"]["unread"]
       print("CAFE","ok " if ok else "BAD",city,txt,"->",tr,t["wish"]["unread"])
       if not ok: FAILS.append("cafe break "+city)
+    # 2026-12-10: "גולאש" in Budapest was neither understood nor "לא הבנו"; now it is "מסעדות: גולאש" and a Hungarian meal is in the trip
+    t=await pg.evaluate("""async ([q,notes]) => await Masa.planner.build({ query:q, days:3, interests:["history","food"], budget:"בינוני", pace:"מאוזן", diet:"הכול", move:"walk", notes, start:"2026-12-01", people:2 }, ()=>{}, null)""",["בודפשט","מרחצאות, גולאש ובר חורבות"])
+    hu=[s["name"] for d in t["days"] for s in d["stops"] if s.get("meal") in ("lunch","dinner") and re.search(r"hungarian|goulash",(s.get("cuisine") or "").lower())]
+    ok=bool(hu) and not t["wish"]["unread"]; print("DISH","ok " if ok else "BAD","goulash in Budapest ->",hu,t["wish"]["unread"])
+    if not ok: FAILS.append("goulash budapest")
     # 2026-11-12: Wikipedia articles about events (a famous concert, attacks, sieges) are not places: "קונצרט" in Vienna
     # matched "קונצרט השנה החדשה בווינה" and put a Brahms statue in the trip
     for city,txt,bad,want in [("וינה","רוצים לשמוע קונצרט של מוזיקה קלאסית בערב",["Brahms","קונצרט השנה"],None),

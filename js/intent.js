@@ -159,7 +159,10 @@ Masa.intent = (() => {
     ["טאפאס", "tapas", ["tapas", "spanish"]], ["פירות ים", "seafood", ["seafood", "fish"]], ["דגים", "fish", ["fish", "seafood"]],
     ["יווני", "greek", ["greek"]], ["צרפתי", "french", ["french"]], ["ספרדי", "spanish", ["spanish", "tapas"]], ["טורקי", "turkish", ["turkish", "kebab"]],
     ["וייטנאמי", "vietnamese", ["vietnamese"]], ["קוריאני", "korean", ["korean"]], ["ים תיכוני", "mediterranean", ["mediterranean", "greek", "lebanese"]],
-    ["אסייתי", "asian", ["asian", "thai", "chinese", "japanese", "vietnamese"]], ["חומוס", "hummus", ["lebanese", "middle_eastern", "falafel"]]
+    ["אסייתי", "asian", ["asian", "thai", "chinese", "japanese", "vietnamese"]], ["חומוס", "hummus", ["lebanese", "middle_eastern", "falafel"]],
+    // a famous dish names its kitchen: "גולאש" in Budapest was silently dropped (neither understood nor "לא הבנו")
+    ["גולאש", "goulash", ["hungarian", "goulash"]], ["הונגרי", "hungarian", ["hungarian"]], ["שניצל", "schnitzel", ["schnitzel", "austrian"]],
+    ["אוסטרי", "austrian", ["austrian", "schnitzel"]], ["פאייה", "paella", ["paella", "spanish"]]
   ];
   const PLACE_BEFORE = /(?:^|\s)[ובלמשה]{0,3}(?:מדרגות|גן|גני|גנים|רובע|שכונה|שכונת|כיכר|מרחץ|מרחצאות|חמאם|גשר|מקדש|ארמון|מוזיאון|קתדרלה|כנסייה|כנסיה|שער|חומה|מצודה|מבצר|נמל|בית (?:ה)?כנסת|בית (?:ה)?קברות)\s+$/;
   const CUISINE_HE = Object.fromEntries(CUISINES.map(([h, e]) => [e, h]));
