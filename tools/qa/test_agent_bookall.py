@@ -39,13 +39,26 @@ async def main():
         await pg.click("#buildBtn"); await pg.wait_for_selector(".triphero", timeout=40000); await pg.wait_for_selector("#agent", timeout=8000)
         await pg.evaluate("window.open = () => null")
         # a table the agent chose, for four
-        await pg.fill("#agentIn", "תזמין לנו שולחן להערב ב-8 לארבעה"); await pg.press("#agentIn", "Enter"); await pg.wait_for_timeout(2500)
-        # on a slow runner the (simulated) guide may answer later: wait for it rather than a fixed time
+        # on a slow runner the plan screen may still be drawn again right after the build, which empties the box before
+        # Enter reaches it (the nightly run asked the guide 0 times on 10.12 and 11.12): send again while nothing was asked
+        tries = 0
+        while not seen["calls"] and tries < 3:
+            tries += 1
+            await pg.wait_for_selector("#agentIn", timeout=8000)
+            await pg.fill("#agentIn", "תזמין לנו שולחן להערב ב-8 לארבעה"); await pg.press("#agentIn", "Enter"); await pg.wait_for_timeout(2500)
+            # the (simulated) guide may answer later: wait for it rather than a fixed time
+            for _ in range(20):
+                if seen["calls"]: break
+                await pg.wait_for_timeout(300)
         for _ in range(50):
             if "rest" in seen and [s for s in (await trip())["days"][0]["stops"] if s.get("reserve")]: break
             await pg.wait_for_timeout(300)
+        if tries > 1: print(f"note: the message went through on try {tries}")
         check("rest" in seen, f"the guide was asked to choose a restaurant ({seen['calls']} calls)")
-        if "rest" not in seen: print("FAILS:", FAILS); raise SystemExit(1)
+        if "rest" not in seen:
+            bar = await pg.evaluate("document.querySelector('#agent')?.innerText.slice(0, 300) || 'no #agent'")
+            print("agent bar:", bar, "| box:", await pg.evaluate("document.querySelector('#agentIn')?.value"), "| errors:", errs[:2])
+            print("FAILS:", FAILS); raise SystemExit(1)
         rest = seen["rest"]
         st = [s for s in (await trip())["days"][0]["stops"] if s.get("reserve")]
         check(st and st[0].get("party") == 4 and not st[0].get("booked"), f"the table keeps the party size and is not marked closed ({st and st[0].get('party')})")
