@@ -868,7 +868,7 @@ function syncWish() {
   $("moveForm").classList.toggle("fromtext", auto.has("move"));
   askGuideAboutWish();
   const lines = w.labels.map(l => `<li${l.startsWith("לא נכניס") ? ' class="skip"' : ""}>${ic(l.startsWith("לא נכניס") ? "minus" : "check", 2.6)}<span>${esc(l)}</span></li>`);
-  out.innerHTML = lines.length || w.asks.length ? `<ul>${lines.join("")}</ul><div id="wishPlaces"></div>` : (f.notes || "").trim().length > 6 ? `<p class="muted">לא זיהינו בקשה מסוימת. נסו לכתוב מה אתם אוהבים, עם מי אתם נוסעים או מקום שחייבים לראות.</p>` : "";
+  out.innerHTML = lines.length || w.asks.length ? `<ul>${lines.join("")}</ul><div id="wishPlaces"></div>` : (f.notes || "").trim().length > 6 ? `<p class="muted nowish">לא זיהינו בקשה מסוימת. נסו לכתוב מה אתם אוהבים, עם מי אתם נוסעים או מקום שחייבים לראות.</p>` : "";
   // named places: for ready cities we can already say which ones we found
   showWishAi();
   const city = Masa.cities.findCity(S.dest?.q || "");
@@ -903,6 +903,7 @@ function showWishAi() {
   let el = $("wishAi");
   if (!a || a.text !== S.form.notes || (!a.want.length && !a.skip.length)) { el?.remove(); return; }
   if (!el) { out.insertAdjacentHTML("beforeend", `<div id="wishAi" class="wishai"></div>`); el = $("wishAi"); }
+  if (a.want.length) out.querySelector(".nowish")?.remove();
   const nm = x => esc(x.he || x.name);
   el.innerHTML = `<small>${ic("sparkle", 2.2)} המדריך החכם הבין:</small>` +
     (a.want.length ? `<p><b>נכניס:</b> ${a.want.map(nm).join(", ")}</p>` : "") +
@@ -915,6 +916,8 @@ function showAsks(asks, found) {
     $("wishOut").insertAdjacentHTML("beforeend", `<div id="wishPlaces"></div>`);
     return showAsks(asks, found);
   }
+  // places were found in the words, so "we did not recognise a wish" above them would contradict the line below
+  if (found.length) $("wishOut")?.querySelector(".nowish")?.remove();
   const norm = Masa.intent.norm;
   const left = asks.filter(a => !found.some(n => Masa.intent.findPlaces(a, [{ names: [n], fame: 30 }]).length || norm(n).includes(norm(a))));
   el.innerHTML = (found.length ? `<p><b>נכניס למסלול:</b> ${found.map(esc).join(", ")}</p>` : "") +

@@ -289,6 +289,26 @@ async def main():
       await pg.screenshot(path=SP+f"w{i}_plan.png")
       if errs: print("ERRORS",errs); FAILS.append(city)
       await pg.close()
+    # 2026-12-13: Lisbon "חשמלית 28, פסטל דה נאטה, פאדו בערב" said "לא זיהינו בקשה מסוימת" right above "נכניס למסלול: מנטייגריה, טראם 28";
+    # when places are found the "not recognised" line goes, and it stays for words with nothing in them
+    for city,txt,want in [("ליסבון","חשמלית 28, פסטל דה נאטה, פאדו בערב",False),("רומא","הכלב בא איתנו לכל מקום",True)]:
+      pg=await b.new_page(viewport={"width":400,"height":860})
+      async def r2(route):
+        u=route.request.url
+        if u.startswith(os.environ.get("QA_URL", "http://localhost:8790")): return await route.continue_()
+        return await route.abort()
+      await pg.route("**/*",r2)
+      await pg.goto(os.environ.get("QA_URL","http://localhost:8790")+"/index.html"); await pg.wait_for_timeout(900)
+      await pg.fill("#gq",city); await pg.press("#gq","Enter"); await pg.wait_for_timeout(500); await Q.to_goals(pg)
+      await pg.fill("#notes",txt)
+      txt_out=""
+      for _ in range(20):
+        await pg.wait_for_timeout(250); txt_out=await pg.inner_text("#wishOut")
+        if want or "נכניס למסלול" in txt_out: break
+      ok=("לא זיהינו" in txt_out)==want and (want or "נכניס למסלול" in txt_out)
+      print("NOWISH","ok " if ok else "BAD",city,"->",txt_out.replace("\n"," / "))
+      if not ok: FAILS.append("nowish "+city)
+      await pg.close()
     await b.close()
 FAILS = []
 asyncio.run(main())
