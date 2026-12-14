@@ -9,7 +9,9 @@ CASES=[("רומא","אנחנו זוג עם ילד בן 6, לא אוכלים בש
        ("פראג","חיי לילה, בירה, בלי כנסיות, לא לפספס את גשר קארל, גרים במלון Hotel Josef"),
        ("לונדון","שומרים כשרות, רוצים לראות את הביג בן ואת הלונדון איי, תחבורה ציבורית")]
 PARSE=[("אנחנו 2 מבוגרים ו-3 ילדים",5,None),("2 מבוגרים",2,None),("אנחנו 4",4,None),
-       ("טסים עם הורים מבוגרים",None,"walking"),("לא הרבה הליכה",None,"walking"),("בלי הרבה הליכה",None,"walking"),
+       ("טסים עם הורים מבוגרים",None,"walking"),
+       # 2026-12-14: "קושי בהליכה" (the name of the site's own button) was not understood; "אין לנו קושי" stays as is
+       ("יש לנו קושי בהליכה",None,"walking"),("אבא עם קושי בהליכה",None,"walking"),("אין לנו קושי בהליכה",None,None),("לא הרבה הליכה",None,"walking"),("בלי הרבה הליכה",None,"walking"),
        ("זוג עם ילד בן 6",3,None),("אנחנו זוג ושני ילדים",4,None),("זוג + 2 ילדים",4,None),("זוג עם תינוקת",3,None),("זוג",2,None),("זוג בלי ילדים",2,None),
        # 2026-11-11: "בלי מדרגות" is walking, not a place; a stroller said with it stays a stroller; the Spanish Steps stay a place
        ("בלי מדרגות",None,"walking"),("עם עגלה, בלי מדרגות",None,"stroller"),("רוצים לראות את המדרגות הספרדיות",None,None)]
