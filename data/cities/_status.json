@@ -11468,8 +11468,8 @@
   ]
  },
  "catania": {
-  "at": "2026-12-05T07:01:23.064Z",
-  "seconds": 483,
+  "at": "2026-12-14T23:48:19.476Z",
+  "seconds": 638,
   "osm": {
    "sights": 69,
    "sights2": 24,
@@ -11480,7 +11480,7 @@
    "diet": 2,
    "extra": 80,
    "fitness": 1,
-   "landmarks": 17,
+   "landmarks": 16,
    "streets": 2
   },
   "voyage": {
@@ -11516,21 +11516,25 @@
    "Viale Mario Rapisardi (7)"
   ],
   "log": [
-   "overpass-api.de ok 69 43394ms",
-   "overpass-api.de ok 24 33566ms",
-   "overpass-api.de ok 211 34753ms",
-   "overpass-api.de ok 175 33190ms",
-   "overpass-api.de ok 163 38071ms",
-   "overpass-api.de ok 63 28747ms",
-   "overpass-api.de HTTP 502 497ms",
-   "overpass-api.de ok 2 25750ms",
-   "overpass-api.de ok 80 23623ms",
-   "overpass-api.de HTTP 502 479ms",
-   "overpass-api.de ok 1 30802ms",
-   "overpass-api.de ok 17 30674ms",
-   "overpass-api.de ok 40 43346ms",
+   "overpass-api.de ok 69 33466ms",
+   "overpass-api.de ok 24 47858ms",
+   "overpass-api.de ok 211 48697ms",
+   "overpass-api.de HTTP 502 425ms",
+   "overpass-api.de ok 175 50234ms",
+   "overpass-api.de ok 163 54603ms",
+   "overpass-api.de ok 63 39150ms",
+   "overpass-api.de ok 2 38698ms",
+   "overpass-api.de HTTP 502 455ms",
+   "overpass-api.de ok 80 42487ms",
+   "overpass-api.de ok 1 33584ms",
+   "overpass-api.de HTTP 502 424ms",
+   "overpass-api.de HTTP 502 419ms",
+   "overpass-api.de HTTP 502 456ms",
+   "overpass.private.coffee Unexpected token '<', \"<?xml vers\"... is not valid JSON 462ms",
+   "overpass.kumi.systems ok 16 1429ms",
+   "overpass-api.de ok 40 29127ms",
    "streets: 40 shops",
-   "fame: 171 of 171"
+   "fame: 170 of 170"
   ]
  },
  "como": {
