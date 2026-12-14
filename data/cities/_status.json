@@ -9558,14 +9558,14 @@
   ]
  },
  "rio": {
-  "at": "2026-12-05T06:11:13.499Z",
-  "seconds": 568,
+  "at": "2026-12-14T22:56:08.818Z",
+  "seconds": 582,
   "osm": {
    "sights": 98,
    "sights2": 48,
    "restaurants": 321,
    "cafes": 135,
-   "hotels": 322,
+   "hotels": 321,
    "shopping": 300,
    "diet": 24,
    "extra": 93,
@@ -9583,7 +9583,7 @@
    "districts": 4
   },
   "wiki": {
-   "he": 30,
+   "he": 31,
    "en": 100
   },
   "streetsV": 2,
@@ -9609,22 +9609,24 @@
    "Rua Voluntários da Pátria (8)"
   ],
   "log": [
-   "overpass-api.de ok 98 37914ms",
-   "overpass-api.de ok 48 57238ms",
-   "overpass-api.de ok 321 37325ms",
-   "overpass-api.de ok 135 35695ms",
-   "overpass-api.de ok 322 36220ms",
-   "overpass-api.de HTTP 502 837ms",
-   "overpass-api.de ok 300 36744ms",
-   "overpass-api.de ok 24 32011ms",
-   "overpass-api.de ok 93 41255ms",
-   "overpass-api.de ok 50 26722ms",
-   "overpass-api.de ok 11 29531ms",
-   "overpass-api.de ok 225 38519ms",
+   "overpass-api.de ok 98 33844ms",
+   "overpass-api.de HTTP 502 526ms",
+   "overpass-api.de ok 48 31048ms",
+   "overpass-api.de HTTP 502 502ms",
+   "overpass-api.de ok 321 48043ms",
+   "overpass-api.de HTTP 502 525ms",
+   "overpass-api.de HTTP 502 507ms",
+   "overpass-api.de ok 135 36833ms",
+   "overpass-api.de ok 321 35405ms",
+   "overpass-api.de HTTP 502 476ms",
+   "overpass-api.de ok 300 41313ms",
+   "overpass-api.de ok 24 38971ms",
+   "overpass-api.de HTTP 502 511ms",
+   "overpass-api.de ok 93 41663ms",
+   "overpass-api.de ok 50 35413ms",
+   "overpass-api.de ok 11 24833ms",
+   "overpass-api.de ok 225 37598ms",
    "streets: 225 shops",
-   "wikidata HTTP 429",
-   "wikidata HTTP 429",
-   "wikidata HTTP 429",
    "wikidata HTTP 429",
    "fame: 228 of 228"
   ]
