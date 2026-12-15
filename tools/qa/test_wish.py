@@ -80,9 +80,17 @@ async def main():
     for txt,want in [("רוצים לראות את המדרגות הספרדיות ואת מזרקת טרווי",[]),("הגן היפני",[]),("הרובע הצרפתי",[]),("בית הכנסת הספרדי",[]),
                      ("אוהבים אוכל ספרדי",["spanish","tapas"]),("מסעדה יפנית",["japanese","sushi","ramen"]),("ארוחה יוונית ליד הנמל",["greek"]),
                      # 2026-12-10: a famous dish names its kitchen ("גולאש" was silently dropped in Budapest)
-                     ("רוצים לאכול גולאש",["hungarian","goulash"]),("פאייה ליד הים",["paella","spanish"]),("שניצל וינאי",["schnitzel","austrian"]),("בלי שניצל",[])]:
+                     ("רוצים לאכול גולאש",["hungarian","goulash"]),("פאייה ליד הים",["paella","spanish"]),("שניצל וינאי",["schnitzel","austrian"]),("בלי שניצל",[]),
+                     # 2026-12-15: "אוכל הולנדי" in Amsterdam was read as place names; a museum named after the Dutch is not a meal
+                     ("רכיבה על אופניים, ואן גוך, אוכל הולנדי",["dutch"]),("מסעדה הולנדית",["dutch"]),("רוצים לראות את מוזיאון המחתרת ההולנדית",[]),("גן הפסלים היפני",[])]:
       got=await pg.evaluate("t=>Masa.intent.parse(t).likeCuisine",txt)
       ok=got==want; print("CUISINE","ok " if ok else "BAD",txt,"->",got)
+      if not ok: FAILS.append(txt)
+    # 2026-12-15: "אוכל הולנדי" put the Dutch Water Defence Lines and the Dutch Resistance Museum in the trip
+    for txt,want in [("רכיבה על אופניים, ואן גוך, אוכל הולנדי",["מוזיאון ואן גוך"]),("ואן גוך ואוכל הולנדי",["מוזיאון ואן גוך"])]:
+      got=await pg.evaluate("""async t=>{const w=Masa.intent.parse(t);const items=await Masa.planner.wishIndex('amsterdam');
+        return Masa.intent.findPlaces(w.wantText,items,['אמסטרדם','Amsterdam'],{skip:w.ruleWords}).map(o=>o.it.he)}""",txt)
+      ok=sorted(got)==sorted(want); print("NAMED","ok " if ok else "BAD",txt,"->",got)
       if not ok: FAILS.append(txt)
     for txt,flag,want in FLAGS:
       got=await pg.evaluate("([t,f])=>!!Masa.intent.parse(t)[f]",[txt,flag])

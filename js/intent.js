@@ -162,9 +162,12 @@ Masa.intent = (() => {
     ["אסייתי", "asian", ["asian", "thai", "chinese", "japanese", "vietnamese"]], ["חומוס", "hummus", ["lebanese", "middle_eastern", "falafel"]],
     // a famous dish names its kitchen: "גולאש" in Budapest was silently dropped (neither understood nor "לא הבנו")
     ["גולאש", "goulash", ["hungarian", "goulash"]], ["הונגרי", "hungarian", ["hungarian"]], ["שניצל", "schnitzel", ["schnitzel", "austrian"]],
-    ["אוסטרי", "austrian", ["austrian", "schnitzel"]], ["פאייה", "paella", ["paella", "spanish"]]
+    ["אוסטרי", "austrian", ["austrian", "schnitzel"]], ["פאייה", "paella", ["paella", "spanish"]],
+    // "אוכל הולנדי" in Amsterdam was read as place names (the Dutch Water Defence Lines, the Dutch Resistance Museum)
+    ["הולנדי", "dutch", ["dutch"]]
   ];
-  const PLACE_BEFORE = /(?:^|\s)[ובלמשה]{0,3}(?:מדרגות|גן|גני|גנים|רובע|שכונה|שכונת|כיכר|מרחץ|מרחצאות|חמאם|גשר|מקדש|ארמון|מוזיאון|קתדרלה|כנסייה|כנסיה|שער|חומה|מצודה|מבצר|נמל|בית (?:ה)?כנסת|בית (?:ה)?קברות)\s+$/;
+  /* one word may stand between: "מוזיאון המחתרת ההולנדית", "גן הפסלים היפני" */
+  const PLACE_BEFORE = /(?:^|\s)[ובלמשה]{0,3}(?:מדרגות|גן|גני|גנים|רובע|שכונה|שכונת|כיכר|מרחץ|מרחצאות|חמאם|גשר|מקדש|ארמון|מוזיאון|קתדרלה|כנסייה|כנסיה|שער|חומה|מצודה|מבצר|נמל|בית (?:ה)?כנסת|בית (?:ה)?קברות)(?:\s+ה[א-ת]+)?\s+$/;
   const CUISINE_HE = Object.fromEntries(CUISINES.map(([h, e]) => [e, h]));
 
   /* "we have been to X", "we do not want X", "skip X": the places in that part of the text are left out of the trip,
@@ -352,6 +355,8 @@ Masa.intent = (() => {
     const has = w => variants.some(v => v.some(x => same(x, w)));
     const cityW = new Set(city.flatMap(c => c.split(" ")).filter(w => w.length >= 3).flatMap(w => [w, w.replace(/^ה/, "")]));
     const isCity = w => [...cityW].some(c => same(c, w));
+    // a rule word also covers its forms in a name: "אוכל הולנדי" is not "קווי הגנת המים ההולנדיים"
+    const isRule = w => skip.has(w) || [...skip].some(r => same(r, w));
     // how many places use each word: a word that many places share is not a name
     const freq = new Map();
     const prepared = items.map(it => {
@@ -367,7 +372,7 @@ Masa.intent = (() => {
         if (!core.length) continue;
         const matched = core.filter(has);
         // words that already told us a wish ("תחבורה ציבורית", "חוף ים") are not a place name on their own
-        if (matched.length && matched.every(w => skip.has(w))) continue;
+        if (matched.length && matched.every(isRule)) continue;
         // "Transport Museum" is not found by "transport" alone: a one-word name needs its kind written too, unless the place is very famous
         const gen = ws.filter(w => GENERIC.has(w) && w.length >= 3);
         // the city's own name is not a place: "הקונצרטהאוס של ברלין" must not find "Berlin sculpture" or Berlin-Tempelhof;
@@ -380,7 +385,7 @@ Masa.intent = (() => {
         if (matched.length === core.length || (core.length >= 3 && matched.length >= core.length - 1)) {
           const sc = 10 + matched.join("").length + Math.min(8, (it.fame || 0) / 8) + (it.fame || 0) / 100 + (ws.filter(w => GENERIC.has(w) && has(w)).length * 2) - 3 * (core.length - matched.length);
           if (sc > best) { best = sc; by = ws.join(" "); }
-        } else if (matched.length === 1 && !skip.has(matched[0]) && matched[0].length >= 5 && (freq.get(matched[0]) || 0) <= 2 && (it.fame || 0) >= 20) {
+        } else if (matched.length === 1 && !isRule(matched[0]) && matched[0].length >= 5 && (freq.get(matched[0]) || 0) <= 2 && (it.fame || 0) >= 20) {
           // one rare word of a famous place ("ותיקן", "אקרופוליס")
           const sc = 4 + matched[0].length / 2 + (it.fame || 0) / 20;
           if (sc > best) { best = sc; by = ws.join(" "); }
