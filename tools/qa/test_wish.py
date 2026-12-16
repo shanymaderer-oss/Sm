@@ -314,7 +314,8 @@ async def main():
       txt_out=""
       for _ in range(20):
         await pg.wait_for_timeout(250); txt_out=await pg.inner_text("#wishOut")
-        if want or "נכניס למסלול" in txt_out: break
+        # wait for the answer we expect (a slow runner may not have rendered it after 250ms); give up after 5s
+        if ("לא זיהינו" if want else "נכניס למסלול") in txt_out: break
       ok=("לא זיהינו" in txt_out)==want and (want or "נכניס למסלול" in txt_out)
       print("NOWISH","ok " if ok else "BAD",city,"->",txt_out.replace("\n"," / "))
       if not ok: FAILS.append("nowish "+city)
