@@ -82,7 +82,10 @@ async def main():
                      # 2026-12-10: a famous dish names its kitchen ("גולאש" was silently dropped in Budapest)
                      ("רוצים לאכול גולאש",["hungarian","goulash"]),("פאייה ליד הים",["paella","spanish"]),("שניצל וינאי",["schnitzel","austrian"]),("בלי שניצל",[]),
                      # 2026-12-15: "אוכל הולנדי" in Amsterdam was read as place names; a museum named after the Dutch is not a meal
-                     ("רכיבה על אופניים, ואן גוך, אוכל הולנדי",["dutch"]),("מסעדה הולנדית",["dutch"]),("רוצים לראות את מוזיאון המחתרת ההולנדית",[]),("גן הפסלים היפני",[])]:
+                     ("רכיבה על אופניים, ואן גוך, אוכל הולנדי",["dutch"]),("מסעדה הולנדית",["dutch"]),("רוצים לראות את מוזיאון המחתרת ההולנדית",[]),("גן הפסלים היפני",[]),
+                     # 2026-12-17: "פירוגי" in Krakow, "חצ'אפורי" in Tbilisi and "טאג'ין" in Marrakech were silently dropped
+                     ("הרובע היהודי, אושוויץ, פירוגי",["polish","pierogi"]),("יין גאורגי, מרחצאות, חצ'אפורי",["georgian","georgian"]),
+                     ("סוק, חמאם, טאג'ין",["moroccan","tagine"]),("בלי פירוגי",[]),("הכנסייה הגאורגית העתיקה",[])]:
       got=await pg.evaluate("t=>Masa.intent.parse(t).likeCuisine",txt)
       ok=got==want; print("CUISINE","ok " if ok else "BAD",txt,"->",got)
       if not ok: FAILS.append(txt)

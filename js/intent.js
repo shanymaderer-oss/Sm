@@ -164,7 +164,11 @@ Masa.intent = (() => {
     ["גולאש", "goulash", ["hungarian", "goulash"]], ["הונגרי", "hungarian", ["hungarian"]], ["שניצל", "schnitzel", ["schnitzel", "austrian"]],
     ["אוסטרי", "austrian", ["austrian", "schnitzel"]], ["פאייה", "paella", ["paella", "spanish"]],
     // "אוכל הולנדי" in Amsterdam was read as place names (the Dutch Water Defence Lines, the Dutch Resistance Museum)
-    ["הולנדי", "dutch", ["dutch"]]
+    ["הולנדי", "dutch", ["dutch"]],
+    // "פירוגי" in Krakow, "חצ'אפורי" in Tbilisi and "טאג'ין" in Marrakech were silently dropped
+    ["פירוגי", "pierogi", ["polish", "pierogi"]], ["פולני", "polish", ["polish", "pierogi"]],
+    ["חצאפורי", "khachapuri", ["georgian"]], ["חצ'אפורי", "khachapuri", ["georgian"]], ["חינקלי", "khinkali", ["georgian"]], ["גאורגי", "georgian", ["georgian"]],
+    ["טאג׳ין", "tagine", ["moroccan", "tagine"]], ["טאג'ין", "tagine", ["moroccan", "tagine"]], ["מרוקאי", "moroccan", ["moroccan", "tagine"]]
   ];
   /* one word may stand between: "מוזיאון המחתרת ההולנדית", "גן הפסלים היפני" */
   const PLACE_BEFORE = /(?:^|\s)[ובלמשה]{0,3}(?:מדרגות|גן|גני|גנים|רובע|שכונה|שכונת|כיכר|מרחץ|מרחצאות|חמאם|גשר|מקדש|ארמון|מוזיאון|קתדרלה|כנסייה|כנסיה|שער|חומה|מצודה|מבצר|נמל|בית (?:ה)?כנסת|בית (?:ה)?קברות)(?:\s+ה[א-ת]+)?\s+$/;
