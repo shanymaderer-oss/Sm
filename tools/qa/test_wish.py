@@ -100,11 +100,11 @@ async def main():
       ok=got==want; print("FLAG","ok " if ok else "BAD",txt,flag,"->",got)
       if not ok: FAILS.append(txt)
     # 2026-11-06: crowds are not places, the hour written counts, halal is an honest note
-    for txt,want in [("בלי תורים, לא אוהבים תיירים",[]),("לא אוהבים את מגדל אייפל",["מגדל אייפל"]),("בלי מסגדים",[]),("בלי מדרגות כי ברכיים לא טובות",[]),("בלי המדרגות הספרדיות",["המדרגות הספרדיות"])]:
+    for txt,want in [("בלי תורים, לא אוהבים תיירים",[]),("לא אוהבים את מגדל אייפל",["מגדל אייפל"]),("בלי מסגדים",[]),("בלי מדרגות כי ברכיים לא טובות",[]),("בלי המדרגות הספרדיות",["המדרגות הספרדיות"]),("אנחנו לא אוהבים לקום מוקדם",[])]:
       got=await pg.evaluate("t=>Masa.intent.parse(t).skips",txt)
       ok=got==want; print("SKIPS","ok " if ok else "BAD",txt,"->",got)
       if not ok: FAILS.append(txt)
-    for txt,want in [("להתחיל מוקדם ב-6 בבוקר",480),("קמים מוקדם",480),("קמים מוקדם, טסים חזרה ב-10 בבוקר",480)]:
+    for txt,want in [("להתחיל מוקדם ב-6 בבוקר",480),("קמים מוקדם",480),("קמים מוקדם, טסים חזרה ב-10 בבוקר",480),("אוהבים לקום מוקדם",480),("אנחנו לא אוהבים לקום מוקדם",600),("לא קמים מוקדם",600),("בלי להשכים",600)]:
       got=await pg.evaluate("t=>Masa.intent.parse(t).start",txt)
       ok=got==want; print("START","ok " if ok else "BAD",txt,"->",got)
       if not ok: FAILS.append(txt)

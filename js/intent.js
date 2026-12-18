@@ -150,7 +150,8 @@ Masa.intent = (() => {
     // a work trip: meetings fill the middle of the day, so the plan is a good breakfast and the evening
     T([word("פגישות"), word("פגישה"), word("טיסת עבודה"), word("נסיעת עבודה"), word("נסיעת עסקים"), word("טיול עסקים"), word("כנס(?=\\s|$)"), word("בשביל העבודה"), /\b(business trip|work trip|meetings?|conference)\b/], { biz: true, label: "טיסת עבודה: בוקר וערב, באמצע היום פגישות" }),
     T([word("קמים מאוחר"), word("לא מוקדם"), word("לישון עד מאוחר"), word("בלי השכמות"), /\b(sleep in|late start|not early)\b/], { start: 600, label: "מתחילים את היום ב-10:00" }),
-    T([word("קמים מוקדם"), word("להתחיל מוקדם"), word("מוקדם בבוקר"), /\b(early start|early bird)\b/], { start: 480, label: "מתחילים את היום ב-8:00: קודם הרוב סגור" })
+    // "אנחנו לא אוהבים לקום מוקדם" showed "לא נכניס למסלול: לקום מוקדם" (as if a place) and the day still began at 9:00
+    T([word("קמים מוקדם"), word("להתחיל מוקדם"), word("מוקדם בבוקר"), word("לקום מוקדם"), word("להשכים"), /\b(early start|early bird)\b/], { start: 480, label: "מתחילים את היום ב-8:00: קודם הרוב סגור" }, { start: 600, label: "מתחילים את היום ב-10:00" })
   ];
   const CUISINES = [
     ["פיצה", "pizza", ["pizza"]], ["סושי", "sushi", ["sushi"]], ["ראמן", "ramen", ["ramen", "noodle"]], ["המבורגר", "burger", ["burger"]],
