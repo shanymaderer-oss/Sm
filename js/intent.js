@@ -96,7 +96,7 @@ Masa.intent = (() => {
     T([word("גלידה"), word("קינוח"), word("מתוק"), word("עוגות"), word("שוקולד"), /\b(gelato|ice cream|dessert|sweets)\b/], { boost: { dessert: 4 }, label: "קינוחים וגלידה" }),
     T([word("בתי קפה"), word("בית קפה"), word("קפה טוב"), /\b(coffee|cafes?)\b/], { boost: { cafe: 3 }, label: "בתי קפה טובים" }),
     // "קפה ועוגה" (Vienna) and afternoon tea (London) are a sit-down break in a café every day, not a market stall; it was "לא הבנו"
-    T([word("קפה ועוג(?:ה|ות)"), word("עוג(?:ה|ות) וקפה"), word("תה של אחר ה?צהריים"), word("תה של אחה[\"״]?צ"), word("אפטרנון טי"), word("היי טי"), /\b(afternoon tea|high tea|kaffee und kuchen)\b/], { cafeBreak: true, boost: { cafe: 3, dessert: 2 }, label: "קפה ועוגה: הפסקה מתוקה בבית קפה בכל יום" }),
+    T([word("קפה ועוג(?:ה|ות)"), word("עוג(?:ה|ות) וקפה"), word("תה של אחר ה?צהריים"), word("תה של אחה[\"״]?צ"), word("אפטרנון טי"), word("היי טי"), word("(?:בית )?קפה וינאי"), word("בתי קפה וינאיים"), word("שטרודל"), word("(?:עוגת )?זאכר"), /\b(afternoon tea|high tea|kaffee und kuchen|viennese caf[eé]s?|strudel|sachertorte)\b/], { cafeBreak: true, boost: { cafe: 3, dessert: 2 }, label: "קפה ועוגה: הפסקה מתוקה בבית קפה בכל יום" }),
     T([word("יין"), word("יקב"), /\bwine\b/], { wine: true, label: "ברים ליין" }),
     T([word("בשר"), word("סטייק"), /\b(meat|steak)\b/], { cuisine: ["steak", "grill", "barbecue", "bbq"], label: "בשרים" }, { diet: "צמחוני", label: "בלי בשר: אוכל צמחוני" }),
     // what interests them
@@ -169,7 +169,9 @@ Masa.intent = (() => {
     // "פירוגי" in Krakow, "חצ'אפורי" in Tbilisi and "טאג'ין" in Marrakech were silently dropped
     ["פירוגי", "pierogi", ["polish", "pierogi"]], ["פולני", "polish", ["polish", "pierogi"]],
     ["חצאפורי", "khachapuri", ["georgian"]], ["חצ'אפורי", "khachapuri", ["georgian"]], ["חינקלי", "khinkali", ["georgian"]], ["גאורגי", "georgian", ["georgian"]],
-    ["טאג׳ין", "tagine", ["moroccan", "tagine"]], ["טאג'ין", "tagine", ["moroccan", "tagine"]], ["מרוקאי", "moroccan", ["moroccan", "tagine"]]
+    ["טאג׳ין", "tagine", ["moroccan", "tagine"]], ["טאג'ין", "tagine", ["moroccan", "tagine"]], ["מרוקאי", "moroccan", ["moroccan", "tagine"]],
+    // "סובלקי" in Athens was silently dropped; gyros and dim sum are asked for the same way
+    ["סובלקי", "souvlaki", ["souvlaki", "greek"]], ["גירוס", "gyros", ["gyros", "souvlaki", "greek"]], ["דים סאם", "dim sum", ["dim_sum", "cantonese", "chinese"]]
   ];
   /* one word may stand between: "מוזיאון המחתרת ההולנדית", "גן הפסלים היפני" */
   const PLACE_BEFORE = /(?:^|\s)[ובלמשה]{0,3}(?:מדרגות|גן|גני|גנים|רובע|שכונה|שכונת|כיכר|מרחץ|מרחצאות|חמאם|גשר|מקדש|ארמון|מוזיאון|קתדרלה|כנסייה|כנסיה|שער|חומה|מצודה|מבצר|נמל|בית (?:ה)?כנסת|בית (?:ה)?קברות)(?:\s+ה[א-ת]+)?\s+$/;

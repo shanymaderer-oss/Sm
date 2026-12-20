@@ -49,7 +49,7 @@ NAMED=[("פריז","רוצים לראות את מונמארטר","Montmartre",No
 FLAGS=[("רוצים מרחצאות",'baths',True),("חמאם טורקי",'baths',True),("thermal baths",'baths',True),("בלי ספא",'baths',False),("ספארי",'baths',False),("רוצים לראות את ספאקה נאפולי",'baths',False),
        ("חם לנו, נעדיף מקומות סגורים כשיורד גשם",'indoor',True),("if it rains, indoors",'indoor',True),("אוהבים פארקים",'indoor',False),
        ("אוהבים כדורגל",'football',True),("רוצים לראות משחק בסטדיום",'football',True),("בלי כדורגל",'football',False),("soccer fans",'football',True),
-       ("קפה ועוגה",'cafeBreak',True),("תה של אחר הצהריים",'cafeBreak',True),("afternoon tea",'cafeBreak',True),("בלי קפה ועוגה",'cafeBreak',False),("קפה טוב",'cafeBreak',False),
+       ("קפה ועוגה",'cafeBreak',True),("תה של אחר הצהריים",'cafeBreak',True),("afternoon tea",'cafeBreak',True),("בלי קפה ועוגה",'cafeBreak',False),("קפה וינאי ושטרודל",'cafeBreak',True),("בתי קפה וינאיים",'cafeBreak',True),("בלי שטרודל",'cafeBreak',False),("שניצל וינאי",'cafeBreak',False),("קפה טוב",'cafeBreak',False),
        # 2026-11-14: "הפסקות לשבת" is sitting down, not the Sabbath; the Sabbath itself still is
        ("עם סבא וסבתא, קצב איטי, הרבה הפסקות לשבת",'shabbat',False),("רוצים מקום לשבת עם קפה",'shabbat',False),("ולשבת על הדשא",'shabbat',False),
        ("אנחנו שומרים שבת",'shabbat',True),("בשבת לא נוסעים",'shabbat',True),("מה פתוח בשבתות?",'shabbat',True),("shabbat observant",'shabbat',True),
@@ -85,7 +85,9 @@ async def main():
                      ("רכיבה על אופניים, ואן גוך, אוכל הולנדי",["dutch"]),("מסעדה הולנדית",["dutch"]),("רוצים לראות את מוזיאון המחתרת ההולנדית",[]),("גן הפסלים היפני",[]),
                      # 2026-12-17: "פירוגי" in Krakow, "חצ'אפורי" in Tbilisi and "טאג'ין" in Marrakech were silently dropped
                      ("הרובע היהודי, אושוויץ, פירוגי",["polish","pierogi"]),("יין גאורגי, מרחצאות, חצ'אפורי",["georgian","georgian"]),
-                     ("סוק, חמאם, טאג'ין",["moroccan","tagine"]),("בלי פירוגי",[]),("הכנסייה הגאורגית העתיקה",[])]:
+                     ("סוק, חמאם, טאג'ין",["moroccan","tagine"]),("בלי פירוגי",[]),("הכנסייה הגאורגית העתיקה",[]),
+                     # 2026-12-20: "סובלקי" in Athens was silently dropped
+                     ("אקרופוליס, סובלקי, שקיעה יפה",["souvlaki","greek"]),("גירוס",["gyros","souvlaki","greek"]),("דים סאם",["dim_sum","cantonese","chinese"]),("בלי סובלקי",[])]:
       got=await pg.evaluate("t=>Masa.intent.parse(t).likeCuisine",txt)
       ok=got==want; print("CUISINE","ok " if ok else "BAD",txt,"->",got)
       if not ok: FAILS.append(txt)
