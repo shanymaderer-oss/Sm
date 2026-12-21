@@ -1,9 +1,10 @@
 /* מסע · the bookings screen and the trip kit (flights, hotel, insurance, calendar).
+   The Google Maps screen (gmaps) lives here too.
    Loaded when the screen is first opened (see LAZY in app.js); sw.js keeps it for offline. */
 (function () {
 "use strict";
 function install(u) {
-const { S, SCREENS, $, esc, ic, go, rerenderKeepScroll, toast, store, ai, CATS, HOME_SKIP, addDays, airbnbAreaUrl, aviaUrl, bindChecks, bindTripTop, bookingAreaUrl, bookingUrl, catOf, cityName, ckey, cv, domestic, flightsUrl, flyCenter, fmtDay, gSearch, googleHotelsUrl, hasXY, hotelsComUrl, isoDate, km, openList, openTripStep, safeUrl, siteName, tr, track, tripCenter, tripDates, tripTop } = u;
+const { S, SCREENS, $, esc, ic, go, rerenderKeepScroll, toast, store, ai, CATS, HOME_SKIP, addDays, airbnbAreaUrl, aviaUrl, bindChecks, bindTripTop, bookingAreaUrl, bookingUrl, catOf, cityName, ckey, cv, domestic, flightsUrl, flyCenter, fmtDay, gSearch, googleHotelsUrl, hasXY, hotelsComUrl, isoDate, km, openList, openTripStep, safeUrl, siteName, tr, track, tripCenter, tripDates, tripTop, isMobile, useAgent } = u;
 /* ---------- bookings ---------- */
 /* the flights and where-to-sleep screens, always one tap away at the top of the bookings */
 const stepRow = () => S.trip.source === "sample" ? "" : `<div class="linkrow steprow">${domestic(S.trip) ? "" : `<button type="button" class="chipbtn" id="bkFlights">${ic("plane")}טיסות</button>`}<button type="button" class="chipbtn" id="bkStay">${ic("bed")}איפה לישון</button></div>`;
@@ -175,6 +176,32 @@ SCREENS.book = {
       if (x) flyCenter(x.s, 16);
     });
     bindChecks(inp => allBook()[+inp.closest("[data-b]").dataset.b].s);
+  }
+};
+/* ================= the whole trip in Google Maps (My Maps): a KML file with every stop, named by day and order, with
+   the time and the tip; imported once into My Maps it shows in the Google Maps app under "Saved", and can be shared.
+   Google lets no site create the map in their account, so the traveler does the import: three steps, explained here. ================= */
+SCREENS.gmaps = {
+  view() {
+    const t = S.trip, mobile = isMobile();
+    return `<div class="screen">
+    <div class="topnav"><button class="iconbtn" id="backBefore" aria-label="חזרה לטיול">${ic("back")}</button><span class="stepof">שמירה בגוגל מפות</span><span style="width:38px"></span></div>
+    <div><h1>כל הטיול בגוגל מפות</h1><p class="lead">כל התחנות, לפי ימים ובצבעים, במפה שנשמרת אצלכם בגוגל. רואים אותה באפליקציית Google Maps, גם בטיול, ואפשר לשתף אותה עם מי שנוסע איתכם.</p></div>
+    <button class="btn coral block" id="getKml" type="button">${ic("pin")} הורדת קובץ המפה</button>
+    <div class="card"><h2>${ic("info")} איך מכניסים לגוגל מפות (פעם אחת, דקה)</h2>
+      <ol class="steps">
+        <li>פותחים את <a href="https://www.google.com/maps/d/" target="_blank" rel="noopener">Google My Maps</a> ${mobile ? "(הכי נוח מהמחשב; בטלפון אפשר בדפדפן במצב \"אתר למחשב\")" : ""} ולוחצים <b>יצירת מפה חדשה</b>.</li>
+        <li>בשכבה הראשונה לוחצים <b>ייבוא</b>, ובוחרים את הקובץ שירד (${esc(`masa-${(t.cityEn || t.slug || "trip").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.kml`)}).</li>
+        <li>נותנים שם למפה, למשל "${esc(`${t.city} ${t.days.length} ימים`)}". זהו.</li>
+      </ol>
+      <p class="muted">המפה תופיע באפליקציית Google Maps: <b>שמורים</b> ← <b>מפות</b>. כדי לשתף: ב-My Maps לוחצים <b>שיתוף</b> ושולחים את הקישור.</p>
+    </div>
+    <div class="card"><h2>${ic("nav")} רק לנווט ביום עצמו?</h2><p class="lead">בכל יום במסלול יש כפתור <b>"היום בגוגל מפות"</b>: הוא פותח את כל התחנות של היום לפי הסדר, בלי להוריד כלום.</p></div>
+  </div>`;
+  },
+  bind() {
+    $("backBefore").onclick = () => go("before");
+    $("getKml").onclick = () => useAgent().then(a => a?.kml(S.trip)); // the KML file is made in js/agent.js (loaded later)
   }
 };
 }

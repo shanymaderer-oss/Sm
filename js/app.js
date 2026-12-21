@@ -372,7 +372,7 @@ function renderPanel() {
     const n = S.screen;
     $("screen").innerHTML = `<div class="screen"><p class="lead" role="status">רגע, טוענים…</p></div>`;
     setNav();
-    needScreen(n).then(() => { if (S.screen !== n) return; if (SCREENS[n]) return rerenderKeepScroll(); toast("לא הצלחנו לפתוח את המסך. נסו שוב."); go(S.trip && n === "book" ? "plan" : "home"); });
+    needScreen(n).then(() => { if (S.screen !== n) return; if (SCREENS[n]) return rerenderKeepScroll(); toast("לא הצלחנו לפתוח את המסך. נסו שוב."); go(S.trip && TRIP_SCREENS.includes(n) ? "plan" : "home"); });
     return;
   }
   $("screen").innerHTML = SCREENS[S.screen].view();
@@ -2423,32 +2423,6 @@ function hotelBook(p) {
     ${S.trip.hotel?.id === p.id ? `<div class="keyrow"><span class="tag new">זה המלון שלכם</span><button type="button" class="btn small soft" id="dropHotel">הסרת המלון מהמסלול</button><button type="button" class="btn small soft" id="otherHotels">מלונות אחרים</button></div>` : `<button type="button" class="btn block" id="pickHotel">${ic("bed")} בחירה כמלון שלי ובניית המסלול סביבו</button>`}
   </div>`;
 }
-/* ================= the whole trip in Google Maps (My Maps): a KML file with every stop, named by day and order, with
-   the time and the tip; imported once into My Maps it shows in the Google Maps app under "Saved", and can be shared.
-   Google lets no site create the map in their account, so the traveler does the import: three steps, explained here. ================= */
-SCREENS.gmaps = {
-  view() {
-    const t = S.trip, mobile = isMobile();
-    return `<div class="screen">
-    <div class="topnav"><button class="iconbtn" id="backBefore" aria-label="חזרה לטיול">${ic("back")}</button><span class="stepof">שמירה בגוגל מפות</span><span style="width:38px"></span></div>
-    <div><h1>כל הטיול בגוגל מפות</h1><p class="lead">כל התחנות, לפי ימים ובצבעים, במפה שנשמרת אצלכם בגוגל. רואים אותה באפליקציית Google Maps, גם בטיול, ואפשר לשתף אותה עם מי שנוסע איתכם.</p></div>
-    <button class="btn coral block" id="getKml" type="button">${ic("pin")} הורדת קובץ המפה</button>
-    <div class="card"><h2>${ic("info")} איך מכניסים לגוגל מפות (פעם אחת, דקה)</h2>
-      <ol class="steps">
-        <li>פותחים את <a href="https://www.google.com/maps/d/" target="_blank" rel="noopener">Google My Maps</a> ${mobile ? "(הכי נוח מהמחשב; בטלפון אפשר בדפדפן במצב \"אתר למחשב\")" : ""} ולוחצים <b>יצירת מפה חדשה</b>.</li>
-        <li>בשכבה הראשונה לוחצים <b>ייבוא</b>, ובוחרים את הקובץ שירד (${esc(`masa-${(t.cityEn || t.slug || "trip").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.kml`)}).</li>
-        <li>נותנים שם למפה, למשל "${esc(`${t.city} ${t.days.length} ימים`)}". זהו.</li>
-      </ol>
-      <p class="muted">המפה תופיע באפליקציית Google Maps: <b>שמורים</b> ← <b>מפות</b>. כדי לשתף: ב-My Maps לוחצים <b>שיתוף</b> ושולחים את הקישור.</p>
-    </div>
-    <div class="card"><h2>${ic("nav")} רק לנווט ביום עצמו?</h2><p class="lead">בכל יום במסלול יש כפתור <b>"היום בגוגל מפות"</b>: הוא פותח את כל התחנות של היום לפי הסדר, בלי להוריד כלום.</p></div>
-  </div>`;
-  },
-  bind() {
-    $("backBefore").onclick = () => go("before");
-    $("getKml").onclick = () => useAgent().then(a => a?.kml(S.trip)); // the KML file is made in js/agent.js (loaded later)
-  }
-};
 /* build the trip again with one setting changed, keeping the hotel, the family notes and the trip id */
 async function rebuildWith(change, msg) {
   const t = S.trip;
@@ -3014,7 +2988,7 @@ renderPanel();
 renderMap();
 /* rare screens live in their own files, loaded the first time they are opened (sw.js keeps them for offline);
    until the file arrives the screen shows a short wait, then draws itself */
-var LAZY = { book: "book", settings: "settings", community: "community" }, lazyLoad = {};
+var LAZY = { book: "book", settings: "settings", community: "community", gmaps: "book" }, lazyLoad = {};
 function needScreen(n) {
   const f = LAZY[n];
   return lazyLoad[f] || (lazyLoad[f] = new Promise(res => {
@@ -3025,7 +2999,7 @@ function needScreen(n) {
   }));
 }
 const LAZY_U = { get checks() { return checks; }, get reduced() { return reduced; }, get TR() { return TR; }, clearChecks: () => { checks = {}; },
-  $, A11Y, CATS, HOME_SKIP, S, SCREENS, STATS_KEY, TRIP_SCREENS, addDays, ai, airbnbAreaUrl, applyA11y, aviaUrl, bindChecks, bindTripTop, bookingAreaUrl, bookingUrl, catOf, cityName, ckey, cloud, cv, domestic, esc, flightsUrl, flyCenter, fmtDay, gSearch, go, googleHotelsUrl, hasXY, hotelsComUrl, ic, isoDate, km, openAdmin, openList, openTripStep, rerenderKeepScroll, safeUrl, savedTrips, sendFeedback, siteName, statsOff, store, toast, tr, track, tripCenter, tripDates, tripTop };
+  $, A11Y, CATS, HOME_SKIP, isMobile, useAgent, S, SCREENS, STATS_KEY, TRIP_SCREENS, addDays, ai, airbnbAreaUrl, applyA11y, aviaUrl, bindChecks, bindTripTop, bookingAreaUrl, bookingUrl, catOf, cityName, ckey, cloud, cv, domestic, esc, flightsUrl, flyCenter, fmtDay, gSearch, go, googleHotelsUrl, hasXY, hotelsComUrl, ic, isoDate, km, openAdmin, openList, openTripStep, rerenderKeepScroll, safeUrl, savedTrips, sendFeedback, siteName, statsOff, store, toast, tr, track, tripCenter, tripDates, tripTop };
 importShared();
 addEventListener("hashchange", () => importShared());
 })();
