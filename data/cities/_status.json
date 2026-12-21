@@ -10507,8 +10507,8 @@
   ]
  },
  "auckland": {
-  "at": "2026-12-14T23:12:08.325Z",
-  "seconds": 754,
+  "at": "2026-12-21T14:52:07.475Z",
+  "seconds": 700,
   "osm": {
    "sights": 57,
    "sights2": 26,
@@ -10518,7 +10518,7 @@
    "shopping": 179,
    "diet": 5,
    "extra": 93,
-   "fitness": 0,
+   "fitness": 31,
    "landmarks": 25,
    "streets": 9
   },
@@ -10532,7 +10532,7 @@
    "districts": 4
   },
   "wiki": {
-   "he": 9,
+   "he": 10,
    "en": 100
   },
   "streetsV": 2,
@@ -10558,32 +10558,30 @@
    "Osborne Street (10)"
   ],
   "log": [
-   "overpass-api.de ok 57 36581ms",
-   "overpass-api.de ok 26 38477ms",
-   "overpass-api.de HTTP 502 583ms",
-   "overpass-api.de HTTP 502 416ms",
-   "overpass-api.de ok 380 35636ms",
-   "overpass-api.de HTTP 502 360ms",
-   "overpass-api.de ok 246 39060ms",
-   "overpass-api.de ok 140 43751ms",
-   "overpass-api.de ok 179 36876ms",
-   "overpass-api.de HTTP 502 360ms",
-   "overpass-api.de ok 5 34309ms",
-   "overpass-api.de ok 93 39580ms",
+   "overpass-api.de HTTP 502 285ms",
+   "overpass-api.de ok 57 54172ms",
+   "overpass-api.de ok 26 43025ms",
+   "overpass-api.de HTTP 502 288ms",
+   "overpass-api.de ok 380 40214ms",
+   "overpass-api.de HTTP 502 365ms",
+   "overpass-api.de ok 246 49670ms",
+   "overpass-api.de HTTP 502 367ms",
+   "overpass-api.de ok 140 46573ms",
    "overpass-api.de HTTP 502 366ms",
-   "overpass-api.de HTTP 502 363ms",
-   "overpass-api.de HTTP 502 420ms",
-   "overpass.private.coffee Unexpected token '<', \"<?xml vers\"... is not valid JSON 1006ms",
-   "overpass.kumi.systems Unexpected token '<', \"<?xml vers\"... is not valid JSON 1513ms",
-   "overpass-api.de HTTP 502 429ms",
-   "overpass-api.de ok 25 40597ms",
-   "overpass-api.de ok 309 45933ms",
+   "overpass-api.de HTTP 502 284ms",
+   "overpass-api.de ok 179 40582ms",
+   "overpass-api.de ok 5 48440ms",
+   "overpass-api.de HTTP 502 365ms",
+   "overpass-api.de HTTP 502 298ms",
+   "overpass-api.de ok 93 32624ms",
+   "overpass-api.de HTTP 502 298ms",
+   "overpass-api.de ok 31 37338ms",
+   "overpass-api.de ok 25 42760ms",
+   "overpass-api.de ok 309 38104ms",
    "streets: 309 shops",
    "wikidata HTTP 429",
    "wikidata HTTP 429",
-   "wikidata HTTP 429",
-   "wikidata HTTP 429",
-   "fame: 219 of 219"
+   "fame: 220 of 220"
   ]
  },
  "bordeaux": {
