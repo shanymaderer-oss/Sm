@@ -45,7 +45,9 @@ NAMED=[("פריז","רוצים לראות את מונמארטר","Montmartre",No
        # 2026-11-25: "שיט על הסן" in Paris put a gym called CanalCentral in the trip; the Seine boats (Bateaux-Mouches) are the boat
        ("פריז","טיול רומנטי, שיט על הסן בערב","Bateaux","CanalCentral"),
        # 2026-11-17: Christmas markets (tag "xmas"): "שווקי חג המולד" in Vienna was silently dropped, "שווקי כריסמס" in Prague not understood
-       ("וינה","רוצים שווקי חג המולד ויין חם","Christkindlmarkt",None),("פראג","שווקי כריסמס בערב","Vánoční",None),("שטרסבורג","christmas markets","Christkindels",None)]
+       ("וינה","רוצים שווקי חג המולד ויין חם","Christkindlmarkt",None),("פראג","שווקי כריסמס בערב","Vánoční",None),("שטרסבורג","christmas markets","Christkindels",None),
+       # 2026-12-22: Kyoto had no Hebrew names: "יער הבמבוק" and "פושימי אינארי" were not understood, the trip had a railway museum instead
+       ("קיוטו","יער הבמבוק, פושימי אינארי","Fushimi Inari",None),("קיוטו","חייבים לראות את יער הבמבוק","Bamboo Forest",None),("קיוטו","מקדש הזהב, גיון, שוק נישיקי","金閣寺",None)]
 FLAGS=[("רוצים מרחצאות",'baths',True),("חמאם טורקי",'baths',True),("thermal baths",'baths',True),("בלי ספא",'baths',False),("ספארי",'baths',False),("רוצים לראות את ספאקה נאפולי",'baths',False),
        ("חם לנו, נעדיף מקומות סגורים כשיורד גשם",'indoor',True),("if it rains, indoors",'indoor',True),("אוהבים פארקים",'indoor',False),
        ("אוהבים כדורגל",'football',True),("רוצים לראות משחק בסטדיום",'football',True),("בלי כדורגל",'football',False),("soccer fans",'football',True),
@@ -163,6 +165,11 @@ async def main():
       ok=not t["wish"]["missed"] and any(want in n for n in names) and not (bad and any(bad in n for n in names))
       print("NAMED","ok " if ok else "BAD",city,txt,"->",names,t["wish"]["missed"])
       if not ok: FAILS.append(txt)
+    # 2026-12-22: "כבר היינו בפושימי אינארי" keeps Fushimi Inari out of the Kyoto trip
+    t=await pg.evaluate("""async ([q,notes]) => await Masa.planner.build({ query:q, days:3, interests:["history"], budget:"בינוני", pace:"מאוזן", diet:"הכול", move:"walk", notes, start:"2026-12-01", people:2 }, ()=>{}, null)""",["קיוטו","כבר היינו בפושימי אינארי, אוהבים מקדשים"])
+    fu=[s["name"] for d in t["days"] for s in d["stops"] if re.search(r"Fushimi Inari|פושימי|伏見稲荷",(s.get("local") or "")+" "+s["name"])]
+    ok=not fu; print("SKIP","ok " if ok else "BAD","Fushimi Inari left out in Kyoto ->",fu)
+    if not ok: FAILS.append("kyoto skip fushimi")
     # 2026-12-01: "האקרופוליס" was its own place next to Wikivoyage's "Acropolis of Athens", so the trip went there twice in a row
     t=await pg.evaluate("""async ([q,notes]) => await Masa.planner.build({ query:q, days:3, interests:["history"], budget:"בינוני", pace:"מאוזן", diet:"הכול", move:"walk", notes, start:"2026-12-01", people:2 }, ()=>{}, null)""",["אתונה","חייבים את האקרופוליס"])
     acro=[s["name"] for d in t["days"] for s in d["stops"] if re.search(r"אקרופוליס|Acropolis|Ακρόπολ",(s.get("local") or "")+" "+s["name"]) and not re.search(r"Museum|Μουσείο|מוזיאון",(s.get("local") or "")+" "+s["name"])]
