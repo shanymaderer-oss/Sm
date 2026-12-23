@@ -973,6 +973,8 @@ a.btn{text-decoration:none}
 /* the agent's bar at the bottom of the route */
 .agentbar{padding:8px 12px 10px;background:var(--surface);border-top:1px solid var(--line)}
 .agentbar .agentsay{position:relative;max-height:34vh;overflow:auto;padding-inline-end:30px}
+/* short phone screens (iPhone 13/SE with Safari bars): the hello must not hide the whole route; it scrolls */
+@media (max-height:740px){.agentbar .agentsay{max-height:4.4em}}
 .agentx{position:absolute;top:4px;inset-inline-end:6px;border:0;background:none;font-size:1.2rem;line-height:1;color:var(--muted);cursor:pointer;padding:4px}
 .agentbar .agentchips{margin-bottom:6px}
 .agentbar .agentform{align-items:center;background:var(--bg);border:1.5px solid var(--primary);border-radius:999px;padding:3px 4px 3px 3px;padding-inline-start:12px}
