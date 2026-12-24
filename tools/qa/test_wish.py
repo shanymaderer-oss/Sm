@@ -47,7 +47,9 @@ NAMED=[("פריז","רוצים לראות את מונמארטר","Montmartre",No
        # 2026-11-17: Christmas markets (tag "xmas"): "שווקי חג המולד" in Vienna was silently dropped, "שווקי כריסמס" in Prague not understood
        ("וינה","רוצים שווקי חג המולד ויין חם","Christkindlmarkt",None),("פראג","שווקי כריסמס בערב","Vánoční",None),("שטרסבורג","christmas markets","Christkindels",None),
        # 2026-12-22: Kyoto had no Hebrew names: "יער הבמבוק" and "פושימי אינארי" were not understood, the trip had a railway museum instead
-       ("קיוטו","יער הבמבוק, פושימי אינארי","Fushimi Inari",None),("קיוטו","חייבים לראות את יער הבמבוק","Bamboo Forest",None),("קיוטו","מקדש הזהב, גיון, שוק נישיקי","金閣寺",None)]
+       ("קיוטו","יער הבמבוק, פושימי אינארי","Fushimi Inari",None),("קיוטו","חייבים לראות את יער הבמבוק","Bamboo Forest",None),("קיוטו","מקדש הזהב, גיון, שוק נישיקי","金閣寺",None),
+       # 2026-12-24: "מזרקות" in Dubai was silently dropped (only "המזרקה" was known)
+       ("דובאי","בורג' ח'ליפה, מזרקות, קניונים","Dubai Fountain",None)]
 FLAGS=[("רוצים מרחצאות",'baths',True),("חמאם טורקי",'baths',True),("thermal baths",'baths',True),("בלי ספא",'baths',False),("ספארי",'baths',False),("רוצים לראות את ספאקה נאפולי",'baths',False),
        ("חם לנו, נעדיף מקומות סגורים כשיורד גשם",'indoor',True),("if it rains, indoors",'indoor',True),("אוהבים פארקים",'indoor',False),
        ("אוהבים כדורגל",'football',True),("רוצים לראות משחק בסטדיום",'football',True),("בלי כדורגל",'football',False),("soccer fans",'football',True),
