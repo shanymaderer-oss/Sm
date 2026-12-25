@@ -49,7 +49,10 @@ NAMED=[("פריז","רוצים לראות את מונמארטר","Montmartre",No
        # 2026-12-22: Kyoto had no Hebrew names: "יער הבמבוק" and "פושימי אינארי" were not understood, the trip had a railway museum instead
        ("קיוטו","יער הבמבוק, פושימי אינארי","Fushimi Inari",None),("קיוטו","חייבים לראות את יער הבמבוק","Bamboo Forest",None),("קיוטו","מקדש הזהב, גיון, שוק נישיקי","金閣寺",None),
        # 2026-12-24: "מזרקות" in Dubai was silently dropped (only "המזרקה" was known)
-       ("דובאי","בורג' ח'ליפה, מזרקות, קניונים","Dubai Fountain",None)]
+       ("דובאי","בורג' ח'ליפה, מזרקות, קניונים","Dubai Fountain",None),
+       # 2026-12-25: Larnaca, Paphos and Batumi had no Hebrew names: "כנסיית לזרוס", "קברי המלכים", "פסל עלי ונינו", "הגן הבוטני" were silently dropped
+       ("לרנקה","כנסיית לזרוס, טיילת פיניקודס, אגם המלח","אגם המלח",None),("פאפוס","קברי המלכים, הפסיפסים, המצודה","קברי המלכים",None),
+       ("בטומי","פסל עלי ונינו, הגן הבוטני, רכבל","Ali and Nino",None),("בטומי","מגדל האלפבית, הפיאצה","מגדל האלפבית",None)]
 FLAGS=[("רוצים מרחצאות",'baths',True),("חמאם טורקי",'baths',True),("thermal baths",'baths',True),("בלי ספא",'baths',False),("ספארי",'baths',False),("רוצים לראות את ספאקה נאפולי",'baths',False),
        ("חם לנו, נעדיף מקומות סגורים כשיורד גשם",'indoor',True),("if it rains, indoors",'indoor',True),("אוהבים פארקים",'indoor',False),
        ("אוהבים כדורגל",'football',True),("רוצים לראות משחק בסטדיום",'football',True),("בלי כדורגל",'football',False),("soccer fans",'football',True),
@@ -167,6 +170,11 @@ async def main():
       ok=not t["wish"]["missed"] and any(want in n for n in names) and not (bad and any(bad in n for n in names))
       print("NAMED","ok " if ok else "BAD",city,txt,"->",names,t["wish"]["missed"])
       if not ok: FAILS.append(txt)
+    # 2026-12-25: "כבר היינו בכנסיית לזרוס" keeps Agios Lazaros out of the Larnaca trip
+    t=await pg.evaluate("""async ([q,notes]) => await Masa.planner.build({ query:q, days:3, interests:["history"], budget:"בינוני", pace:"מאוזן", diet:"הכול", move:"walk", notes, start:"2026-12-01", people:2 }, ()=>{}, null)""",["לרנקה","כבר היינו בכנסיית לזרוס, אוהבים ים"])
+    lz=[s["name"] for d in t["days"] for s in d["stops"] if re.search(r"Lazar|לזרוס|Λαζάρ",(s.get("local") or "")+" "+s["name"])]
+    ok=not lz; print("SKIP","ok " if ok else "BAD","Agios Lazaros left out in Larnaca ->",lz)
+    if not ok: FAILS.append("larnaca skip lazaros")
     # 2026-12-22: "כבר היינו בפושימי אינארי" keeps Fushimi Inari out of the Kyoto trip
     t=await pg.evaluate("""async ([q,notes]) => await Masa.planner.build({ query:q, days:3, interests:["history"], budget:"בינוני", pace:"מאוזן", diet:"הכול", move:"walk", notes, start:"2026-12-01", people:2 }, ()=>{}, null)""",["קיוטו","כבר היינו בפושימי אינארי, אוהבים מקדשים"])
     fu=[s["name"] for d in t["days"] for s in d["stops"] if re.search(r"Fushimi Inari|פושימי|伏見稲荷",(s.get("local") or "")+" "+s["name"])]
