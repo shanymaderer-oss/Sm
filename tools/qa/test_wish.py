@@ -52,7 +52,10 @@ NAMED=[("פריז","רוצים לראות את מונמארטר","Montmartre",No
        ("דובאי","בורג' ח'ליפה, מזרקות, קניונים","Dubai Fountain",None),
        # 2026-12-25: Larnaca, Paphos and Batumi had no Hebrew names: "כנסיית לזרוס", "קברי המלכים", "פסל עלי ונינו", "הגן הבוטני" were silently dropped
        ("לרנקה","כנסיית לזרוס, טיילת פיניקודס, אגם המלח","אגם המלח",None),("פאפוס","קברי המלכים, הפסיפסים, המצודה","קברי המלכים",None),
-       ("בטומי","פסל עלי ונינו, הגן הבוטני, רכבל","Ali and Nino",None),("בטומי","מגדל האלפבית, הפיאצה","מגדל האלפבית",None)]
+       ("בטומי","פסל עלי ונינו, הגן הבוטני, רכבל","Ali and Nino",None),("בטומי","מגדל האלפבית, הפיאצה","מגדל האלפבית",None),
+       # 2026-12-26: Rhodes and Antalya had no Hebrew names: "ארמון המאסטר הגדול", "קאלייצ'י", "מפלים" were silently dropped
+       ("רודוס","העיר העתיקה, ארמון המאסטר הגדול, חוף ים","ארמון המאסטר הגדול",None),("רודוס","רחוב האבירים, טחנות הרוח במנדרקי, בית הכנסת קהל שלום","רחוב האבירים",None),
+       ("אנטליה","העיר העתיקה קאלייצ'י, מפלים, חוף קונייאלטי","מפלי דודן",None),("אנטליה","שער אדריאנוס ומגדל השעון","שער אדריאנוס",None)]
 FLAGS=[("רוצים מרחצאות",'baths',True),("חמאם טורקי",'baths',True),("thermal baths",'baths',True),("בלי ספא",'baths',False),("ספארי",'baths',False),("רוצים לראות את ספאקה נאפולי",'baths',False),
        ("חם לנו, נעדיף מקומות סגורים כשיורד גשם",'indoor',True),("if it rains, indoors",'indoor',True),("אוהבים פארקים",'indoor',False),
        ("אוהבים כדורגל",'football',True),("רוצים לראות משחק בסטדיום",'football',True),("בלי כדורגל",'football',False),("soccer fans",'football',True),
@@ -170,6 +173,11 @@ async def main():
       ok=not t["wish"]["missed"] and any(want in n for n in names) and not (bad and any(bad in n for n in names))
       print("NAMED","ok " if ok else "BAD",city,txt,"->",names,t["wish"]["missed"])
       if not ok: FAILS.append(txt)
+    # 2026-12-26: "כבר היינו בארמון המאסטר הגדול" keeps the Palace of the Grand Master out of the Rhodes trip
+    t=await pg.evaluate("""async ([q,notes]) => await Masa.planner.build({ query:q, days:3, interests:["history"], budget:"בינוני", pace:"מאוזן", diet:"הכול", move:"walk", notes, start:"2026-12-01", people:2 }, ()=>{}, null)""",["רודוס","כבר היינו בארמון המאסטר הגדול, רוצים חוף ים"])
+    gm=[s["name"] for d in t["days"] for s in d["stops"] if re.search(r"Grand Master|המאסטר|Μεγάλου Μάγιστρου",(s.get("local") or "")+" "+s["name"])]
+    ok=not gm; print("SKIP","ok " if ok else "BAD","Grand Master's palace left out in Rhodes ->",gm)
+    if not ok: FAILS.append("rhodes skip grand master")
     # 2026-12-25: "כבר היינו בכנסיית לזרוס" keeps Agios Lazaros out of the Larnaca trip
     t=await pg.evaluate("""async ([q,notes]) => await Masa.planner.build({ query:q, days:3, interests:["history"], budget:"בינוני", pace:"מאוזן", diet:"הכול", move:"walk", notes, start:"2026-12-01", people:2 }, ()=>{}, null)""",["לרנקה","כבר היינו בכנסיית לזרוס, אוהבים ים"])
     lz=[s["name"] for d in t["days"] for s in d["stops"] if re.search(r"Lazar|לזרוס|Λαζάρ",(s.get("local") or "")+" "+s["name"])]
