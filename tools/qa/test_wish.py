@@ -173,6 +173,11 @@ async def main():
       ok=not t["wish"]["missed"] and any(want in n for n in names) and not (bad and any(bad in n for n in names))
       print("NAMED","ok " if ok else "BAD",city,txt,"->",names,t["wish"]["missed"])
       if not ok: FAILS.append(txt)
+    # 2026-12-27: "גלידה" in Florence made breakfast an ice-cream parlour tagged as a café (Gelateria La Carraia, opens at noon)
+    t=await pg.evaluate("""async ([q,notes]) => await Masa.planner.build({ query:q, days:3, interests:["history","food"], budget:"בינוני", pace:"מאוזן", diet:"הכול", move:"walk", notes, start:"2026-12-01", people:2 }, ()=>{}, null)""",["פירנצה","הדוד של מיכלאנג'לו, אופיצי, גלידה"])
+    bf=[s["name"] for d in t["days"] for s in d["stops"] if s.get("meal")=="breakfast"]
+    ok=len(bf)==3 and not any(re.search(r"gelat|ice ?cream",n,re.I) for n in bf); print("MEAL","ok " if ok else "BAD","no gelateria for breakfast in Florence ->",bf)
+    if not ok: FAILS.append("florence gelato breakfast")
     # 2026-12-26: "כבר היינו בארמון המאסטר הגדול" keeps the Palace of the Grand Master out of the Rhodes trip
     t=await pg.evaluate("""async ([q,notes]) => await Masa.planner.build({ query:q, days:3, interests:["history"], budget:"בינוני", pace:"מאוזן", diet:"הכול", move:"walk", notes, start:"2026-12-01", people:2 }, ()=>{}, null)""",["רודוס","כבר היינו בארמון המאסטר הגדול, רוצים חוף ים"])
     gm=[s["name"] for d in t["days"] for s in d["stops"] if re.search(r"Grand Master|המאסטר|Μεγάλου Μάγιστρου",(s.get("local") or "")+" "+s["name"])]

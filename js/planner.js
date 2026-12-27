@@ -1482,7 +1482,9 @@ Masa.planner = (() => {
     const anyRestaurants = allRestaurants;
     // the restaurants the smart guide knows to be good: dinner goes a little farther for one (budget trips eat simpler)
     const picked = restaurants.filter(p => p.pick === "good" || (p.pick === "fine" && budget !== "חסכוני"));
-    const cafes = by(["cafe", "bakery"]);
+    // breakfast is coffee and a pastry: an ice-cream parlour tagged as a café (often opening at noon) is not breakfast
+    const iceOnly = f => (/^(ice_cream|frozen_yogurt)/.test(f.cuisine || "") && !/coffee|breakfast/.test(f.cuisine || "")) || (/gelat|ice ?cream|helad|dondurma|גלידה/i.test(`${f.local || ""} ${f.name || ""}`) && !/caf|coffee|bar\b|bistro|קפה/i.test(`${f.local || ""} ${f.name || ""}`));
+    const cafes = by(["cafe", "bakery"]).filter(f => !iceOnly(f));
     const treatsAll = by(["dessert", "market", "deli", "bakery"]), sitDown = by(["cafe", "dessert"]), cafeSeats = by(["cafe"]); // "deli" only when asked (see avoid above)
     const kosherFood = opts.diet === "כשר" ? by(["cafe", "bakery", "dessert"]).filter(p => p.kosher && !p.brand) : null; // breakfast: places open in the morning
     const bars = by(["bar", "club"]);
