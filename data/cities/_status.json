@@ -7967,8 +7967,8 @@
   ]
  },
  "doha": {
-  "at": "2026-12-21T14:21:21.196Z",
-  "seconds": 836,
+  "at": "2026-12-28T12:03:24.064Z",
+  "seconds": 106,
   "osm": {
    "sights": 8,
    "sights2": 23,
@@ -7978,7 +7978,7 @@
    "shopping": 33,
    "diet": 2,
    "extra": 4,
-   "fitness": 0,
+   "fitness": 7,
    "landmarks": 1,
    "streets": 8
   },
@@ -8018,32 +8018,20 @@
    "Al Jabr Street (8)"
   ],
   "log": [
-   "overpass-api.de ok 8 38207ms",
-   "overpass-api.de ok 23 39362ms",
-   "overpass-api.de ok 183 37843ms",
-   "overpass-api.de ok 61 56213ms",
-   "overpass-api.de HTTP 502 369ms",
-   "overpass-api.de HTTP 502 362ms",
-   "overpass-api.de ok 179 42879ms",
-   "overpass-api.de HTTP 502 366ms",
-   "overpass-api.de HTTP 502 447ms",
-   "overpass-api.de ok 33 44393ms",
-   "overpass-api.de HTTP 502 362ms",
-   "overpass-api.de ok 2 47373ms",
-   "overpass-api.de HTTP 502 364ms",
-   "overpass-api.de ok 4 27775ms",
-   "overpass-api.de HTTP 502 366ms",
-   "overpass-api.de HTTP 502 362ms",
-   "overpass-api.de HTTP 502 362ms",
-   "overpass.private.coffee Unexpected token '<', \"<?xml vers\"... is not valid JSON 435ms",
-   "overpass.kumi.systems Unexpected token '<', \"<?xml vers\"... is not valid JSON 423ms",
-   "overpass-api.de timeout 59999ms",
-   "overpass-api.de ok 1 38959ms",
-   "overpass-api.de HTTP 502 447ms",
-   "overpass-api.de HTTP 502 438ms",
-   "overpass-api.de ok 161 37971ms",
+   "overpass-api.de ok 8 420ms",
+   "overpass-api.de ok 23 400ms",
+   "overpass-api.de ok 183 655ms",
+   "overpass-api.de ok 61 531ms",
+   "overpass-api.de ok 179 594ms",
+   "overpass-api.de ok 33 426ms",
+   "overpass-api.de HTTP 429 436ms",
+   "overpass-api.de ok 2 506ms",
+   "overpass-api.de ok 4 391ms",
+   "overpass-api.de ok 7 378ms",
+   "overpass-api.de ok 1 926ms",
+   "overpass-api.de ok 161 676ms",
    "streets: 161 shops",
-   "fame: 22 of 22"
+   "fame: 23 of 23"
   ]
  },
  "new-orleans": {
