@@ -8475,20 +8475,20 @@
   ]
  },
  "ho-chi-minh": {
-  "at": "2026-12-21T14:10:19.443Z",
-  "seconds": 751,
+  "at": "2026-12-28T12:02:29.914Z",
+  "seconds": 96,
   "osm": {
-   "sights": 14,
-   "sights2": 28,
-   "restaurants": 0,
+   "sights": 15,
+   "sights2": 24,
+   "restaurants": 450,
    "cafes": 300,
-   "hotels": 0,
-   "shopping": 150,
+   "hotels": 350,
+   "shopping": 151,
    "diet": 250,
-   "extra": 18,
+   "extra": 19,
    "fitness": 15,
    "landmarks": 2,
-   "streets": 7
+   "streets": 8
   },
   "voyage": {
    "eat": 22,
@@ -8520,35 +8520,25 @@
   },
   "streets": [
    "Đường Nguyễn Trãi (69)",
+   "Đường Nhiêu Tâm (29)",
    "Đường Trần Hưng Ðạo (21)",
    "Đường Trần Phú (26)",
-   "Đường Lê Hồng Phong (9)",
-   "Đường Nhiêu Tâm (9)"
+   "Đường Bùi Hữu Nghĩa (15)"
   ],
   "log": [
-   "overpass-api.de ok 14 33925ms",
-   "overpass-api.de ok 28 58322ms",
-   "overpass-api.de HTTP 502 441ms",
-   "overpass-api.de HTTP 502 431ms",
-   "overpass-api.de HTTP 502 384ms",
-   "overpass.private.coffee Unexpected token '<', \"<?xml vers\"... is not valid JSON 396ms",
-   "overpass.kumi.systems Unexpected token '<', \"<?xml vers\"... is not valid JSON 402ms",
-   "overpass-api.de ok 300 32665ms",
-   "overpass-api.de HTTP 502 425ms",
-   "overpass-api.de HTTP 502 431ms",
-   "overpass-api.de HTTP 502 429ms",
-   "overpass.private.coffee Unexpected token '<', \"<?xml vers\"... is not valid JSON 550ms",
-   "overpass.kumi.systems Unexpected token '<', \"<?xml vers\"... is not valid JSON 410ms",
-   "overpass-api.de HTTP 502 429ms",
-   "overpass-api.de ok 150 30020ms",
-   "overpass-api.de ok 250 43963ms",
-   "overpass-api.de ok 18 34187ms",
-   "overpass-api.de ok 15 39331ms",
-   "overpass-api.de ok 2 29243ms",
-   "overpass-api.de ok 323 44066ms",
-   "streets: 323 shops",
-   "kept 774 places from the last good data",
-   "fame: 33 of 33"
+   "overpass-api.de ok 15 363ms",
+   "overpass-api.de ok 24 362ms",
+   "overpass-api.de ok 450 597ms",
+   "overpass-api.de ok 300 493ms",
+   "overpass-api.de ok 350 498ms",
+   "overpass-api.de ok 151 492ms",
+   "overpass-api.de ok 250 603ms",
+   "overpass-api.de ok 19 354ms",
+   "overpass-api.de ok 15 307ms",
+   "overpass-api.de ok 2 351ms",
+   "overpass-api.de ok 367 606ms",
+   "streets: 367 shops",
+   "fame: 35 of 35"
   ]
  },
  "rio": {
