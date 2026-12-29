@@ -55,7 +55,10 @@ NAMED=[("פריז","רוצים לראות את מונמארטר","Montmartre",No
        ("בטומי","פסל עלי ונינו, הגן הבוטני, רכבל","Ali and Nino",None),("בטומי","מגדל האלפבית, הפיאצה","מגדל האלפבית",None),
        # 2026-12-26: Rhodes and Antalya had no Hebrew names: "ארמון המאסטר הגדול", "קאלייצ'י", "מפלים" were silently dropped
        ("רודוס","העיר העתיקה, ארמון המאסטר הגדול, חוף ים","ארמון המאסטר הגדול",None),("רודוס","רחוב האבירים, טחנות הרוח במנדרקי, בית הכנסת קהל שלום","רחוב האבירים",None),
-       ("אנטליה","העיר העתיקה קאלייצ'י, מפלים, חוף קונייאלטי","מפלי דודן",None),("אנטליה","שער אדריאנוס ומגדל השעון","שער אדריאנוס",None)]
+       ("אנטליה","העיר העתיקה קאלייצ'י, מפלים, חוף קונייאלטי","מפלי דודן",None),("אנטליה","שער אדריאנוס ומגדל השעון","שער אדריאנוס",None),
+       # 2026-12-29: "בית אנה פרנק, בלי מוזיאונים" dropped the Anne Frank House and put the Theo Thijssen Museum next door in as "asked";
+       # a place written by its whole name comes even when its kind is unwanted, a name shared with a museum still finds the hill
+       ("אמסטרדם","בית אנה פרנק, בלי מוזיאונים","אנה פרנק","Thijssen"),("פריז","בלי מוזיאונים, רוצים לראות את מונמארטר","Montmartre","Musée")]
 FLAGS=[("רוצים מרחצאות",'baths',True),("חמאם טורקי",'baths',True),("thermal baths",'baths',True),("בלי ספא",'baths',False),("ספארי",'baths',False),("רוצים לראות את ספאקה נאפולי",'baths',False),
        ("חם לנו, נעדיף מקומות סגורים כשיורד גשם",'indoor',True),("if it rains, indoors",'indoor',True),("אוהבים פארקים",'indoor',False),
        ("אוהבים כדורגל",'football',True),("רוצים לראות משחק בסטדיום",'football',True),("בלי כדורגל",'football',False),("soccer fans",'football',True),

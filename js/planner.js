@@ -984,8 +984,12 @@ Masa.planner = (() => {
     if (w.xmas && xmasOn && !byAlias.some(p => p._tag === "xmas")) al.filter(x => x.tag === "xmas" && !skipped.includes(x.names[0])).slice(0, 1).forEach(useAlias);
     if (w.xmas && !xmasOn) for (let i = byAlias.length - 1; i >= 0; i--) if (byAlias[i]._tag === "xmas") byAlias.splice(i, 1);
     const xmasMiss = w.xmas && !byAlias.some(p => p._tag === "xmas") ? (xmasOn ? "שוק חג המולד" : "שוק חג המולד (פתוח רק מסוף נובמבר עד תחילת ינואר)") : null;
-    // a kind they said they do not want is not picked by its name alone ("Montmartre" is the hill, not the Montmartre Museum)
-    let found = Masa.intent.findPlaces(text, items.filter(i => !w.avoid.includes(i.p.kind)), cityNames, opt).map(o => o.it.p);
+    // a kind they said they do not want is not picked by its name alone ("Montmartre" is the hill, not the Montmartre Museum),
+    // but a place they wrote by its own name still comes ("בית אנה פרנק, בלי מוזיאונים" is the Anne Frank House, not the museum next door)
+    const okHits = Masa.intent.findPlaces(text, items.filter(i => !w.avoid.includes(i.p.kind)), cityNames, opt);
+    const shares = (a, b) => a.split(" ").some(x => x.length >= 3 && b.split(" ").includes(x));
+    const namedHits = w.avoid.length ? Masa.intent.findPlaces(text, items, cityNames, opt).filter(o => o.whole && w.avoid.includes(o.it.p.kind) && !okHits.some(k => shares(k.by, o.by))) : [];
+    let found = [...okHits, ...namedHits].map(o => o.it.p);
     // not on the map under that name: a Hebrew Wikipedia article at that spot can stand in
     const wikiItems = (data.wiki?.he || []).filter(x => !wikiSkip(x.title) && km(geo, x) < 15).map(x => ({ x, names: [x.title], fame: 25 }));
     found.unshift(...byAlias);

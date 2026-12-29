@@ -373,7 +373,7 @@ Masa.intent = (() => {
     });
     const out = [];
     for (const { it, sets } of prepared) {
-      let best = 0, by = "";
+      let best = 0, by = "", whole = false;
       for (const ws of sets) {
         const core = ws.filter(w => !GENERIC.has(w) && w.length >= 3);
         if (!core.length) continue;
@@ -391,14 +391,15 @@ Masa.intent = (() => {
         // the whole name (all its telling words), or for long names most of them
         if (matched.length === core.length || (core.length >= 3 && matched.length >= core.length - 1)) {
           const sc = 10 + matched.join("").length + Math.min(8, (it.fame || 0) / 8) + (it.fame || 0) / 100 + (ws.filter(w => GENERIC.has(w) && has(w)).length * 2) - 3 * (core.length - matched.length);
-          if (sc > best) { best = sc; by = ws.join(" "); }
+          if (sc > best) { best = sc; by = ws.join(" "); whole = true; }
         } else if (matched.length === 1 && !isRule(matched[0]) && matched[0].length >= 5 && (freq.get(matched[0]) || 0) <= 2 && (it.fame || 0) >= 20) {
           // one rare word of a famous place ("ותיקן", "אקרופוליס")
           const sc = 4 + matched[0].length / 2 + (it.fame || 0) / 20;
-          if (sc > best) { best = sc; by = ws.join(" "); }
+          if (sc > best) { best = sc; by = ws.join(" "); whole = false; }
         }
       }
-      if (best) out.push({ it, score: best, by });
+      // whole: every telling word of the name was written (not one rare word of a famous place)
+      if (best) out.push({ it, score: best, by, whole });
     }
     out.sort((a, b) => b.score - a.score);
     // one place per phrase: a famous place and its twins all match "Colosseum", keep the best one
