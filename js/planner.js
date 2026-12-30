@@ -903,7 +903,7 @@ Masa.planner = (() => {
   /* the traveler's own words: lift what they asked for, push down what they did not want, and find the places they named */
   const ROOFTOP = /rooftop|roof ?top|terrazz|terrace|terraza|azotea|sky ?bar|dachterr|teras/i;
   const WINE = /wine|enotec|vinote|bodeg|wein|vino|cave à|bar à vin/i;
-  const JAZZ = /jazz|blues|village vanguard|ronnie.?s/i, WATER = /canal|gracht|gondol|rondvaart|nyhavn|navigli|boat (?:tour|ride)|cruise|bateau/i;
+  const JAZZ = /jazz|blues|village vanguard|ronnie.?s/i, FADO = /fado/i, WATER = /canal|gracht|gondol|rondvaart|nyhavn|navigli|boat (?:tour|ride)|cruise|bateau/i;
   const placeText = p => `${p.local || ""} ${p.name || ""} ${p.en || ""}`;
   function applyWish(w, pool, geo, data, aliases = [], days = 0, start = null) {
     const lc = LOCAL_CUISINE[geo.cc] || [];
@@ -1568,7 +1568,7 @@ Masa.planner = (() => {
         if (tr && kosherFood && !tr.kosher && tr.kind !== "market" && !named.treat) tr._dietMiss = true;
         if (tr) list.splice(ti, 0, { p: tr, meal: "treat" });
       }
-      const dinner = named.dinner || mealPick(last, M.dinner[0], M.dinner[1], dinnerBoost, true);
+      const dinner = named.dinner || (wish?.fado && gi === 0 && nearBest(anyRestaurants.filter(f => FADO.test(placeText(f))), last, 6)) || mealPick(last, M.dinner[0], M.dinner[1], dinnerBoost, true);
       if (dinner) { list.push({ p: dinner, meal: "dinner" }); if (upscale(dinner)) upscaleMeals++; }
       if (wantNight) {
         const bar = named.drinks || (wish?.music && nearBest(bars.filter(b => JAZZ.test(placeText(b))), dinner || last, 6)) || nearBest(bars, dinner || last, 1.2) || nearBest(bars, dinner || last, 3);
@@ -1651,12 +1651,13 @@ Masa.planner = (() => {
     const noBath = wish?.baths && !trip.days.some(d => d.stops.some(s => bathIds.has(s.osm)));
     if (wishOut && noBath) wishOut.missed = [...wishOut.missed, "מרחץ תרמי או חמאם"];
     const onTrip = re => trip.days.some(d => d.stops.some(s => re.test(`${s.local || ""} ${s.name || ""}`)));
-    const noMusic = wish?.music && !onTrip(JAZZ), noWater = wish?.canals && !onTrip(WATER);
+    const noMusic = wish?.music && !onTrip(JAZZ), noWater = wish?.canals && !onTrip(WATER), noFado = wish?.fado && !onTrip(FADO);
+    if (wishOut && noFado) wishOut.missed = [...wishOut.missed, "בית פאדו"];
     if (wishOut && noMusic) wishOut.missed = [...wishOut.missed, "מועדון ג'אז או בלוז"];
     if (wishOut && noWater) wishOut.missed = [...wishOut.missed, "תעלות או שיט"];
     if (wishOut) trip.wish = {
       unread: wishOut.unread || [],
-      labels: wish.labels.filter(l => !(noBath && l.startsWith("מרחצאות")) && !(noMusic && l.startsWith("מוזיקה חיה")) && !(noWater && l.startsWith("תעלות")) && !(wishOut.missed.includes("אצטדיון כדורגל") && l.startsWith("כדורגל")) && !(wishOut.missed.includes("אמנות רחוב") && l.startsWith("אמנות רחוב"))),
+      labels: wish.labels.filter(l => !(noBath && l.startsWith("מרחצאות")) && !(noMusic && l.startsWith("מוזיקה חיה")) && !(noWater && l.startsWith("תעלות")) && !(noFado && l.startsWith("פאדו")) && !(wishOut.missed.includes("אצטדיון כדורגל") && l.startsWith("כדורגל")) && !(wishOut.missed.includes("אמנות רחוב") && l.startsWith("אמנות רחוב"))),
       places: trip.days.flatMap((d, di) => d.stops.filter(s => s.asked || (s.meal && wishOut.places.some(p => p.id === s.osm))).map(s => ({ name: s.name, day: di }))),
       missed: wishOut.missed, hotel: wishOut.hotel ? wishOut.hotel.name : null, hotelMissed: wishOut.hotelMissed || null, skipped: wishOut.skipped || [], fitness: !!wish.fitness
     };

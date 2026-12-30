@@ -270,6 +270,17 @@ async def main():
     t=await pg.evaluate(build,["פריז","אוהבים ג'אז",1,["art"]])
     ok="מועדון ג'אז או בלוז" in t["wish"]["missed"] and not any("מוזיקה חיה" in l for l in t["wish"]["labels"]); print("MUSIC none","ok " if ok else "BAD",t["wish"])
     if not ok: FAILS.append("music none")
+    # 2026-12-30: "ערב פאדו" in Lisbon was silently unread although the city has ~30 fado houses; one dinner is at one now,
+    # a city with none says so, and "בלי פאדו" asks for nothing
+    t=await pg.evaluate(build,["ליסבון","ערב פאדו, תצפיות",2,["history"]])
+    dn=[s["name"] for s in stops(t) if s.get("meal")=="dinner"]
+    ok=sum("fado" in n.lower() for n in dn)==1 and not t["wish"]["unread"] and any(l.startswith("פאדו") for l in t["wish"]["labels"]); print("FADO","ok " if ok else "BAD",dn,t["wish"]["unread"])
+    if not ok: FAILS.append("fado")
+    t=await pg.evaluate(build,["רומא","פאדו",1,["history"]])
+    ok="בית פאדו" in t["wish"]["missed"] and not any(l.startswith("פאדו") for l in t["wish"]["labels"]); print("FADO none","ok " if ok else "BAD",t["wish"])
+    if not ok: FAILS.append("fado none")
+    ok=not await pg.evaluate("t=>Masa.intent.parse(t).fado","בלי פאדו"); print("FADO neg","ok " if ok else "BAD")
+    if not ok: FAILS.append("fado neg")
     for city,want in [("אמסטרדם","rachten|canal"),("ונציה","ondol")]:
       t=await pg.evaluate(build,[city,"רוצים שיט בתעלות",2,["history"]])
       names=[f'{s.get("local") or ""} {s["name"]}' for s in stops(t)]
