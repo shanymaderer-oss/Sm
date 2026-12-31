@@ -91,7 +91,10 @@ async def main():
         await pg.click("#buildBtn"); await pg.wait_for_selector(".triphero", timeout=40000); await pg.wait_for_selector("#agent", timeout=8000)
         await pg.locator(".stop").first.click(); await pg.wait_for_selector("#askBar", timeout=8000)
         check(await pg.locator(".micbtn").count() == 0, "no microphone where the browser cannot listen")
-        await pg.fill("#askBarIn", "מה הבא"); await pg.press("#askBarIn", "Enter"); await pg.wait_for_timeout(1200)
+        await pg.fill("#askBarIn", "מה הבא"); await pg.press("#askBarIn", "Enter")
+        # a slow runner may need more than a second for the conversation to open and answer (failed once on CI, 2026-12-30)
+        try: await pg.wait_for_function("document.querySelectorAll('#log .msg.bot').length >= 2", timeout=8000)
+        except Exception: pass
         check(await pg.locator("#log .msg.bot").count() >= 2, "without the smart guide the question is still answered on the device")
         check(not errs, f"no page errors {errs[:2]}")
         await b.close()
