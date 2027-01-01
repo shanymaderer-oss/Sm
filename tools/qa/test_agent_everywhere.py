@@ -44,7 +44,9 @@ async def main():
         name = await pg.evaluate("(() => { const t = JSON.parse(localStorage.getItem('masa-trips'))[0]; return t.days[0].stops[0].name; })()")
         ph = await pg.get_attribute("#askBarIn", "placeholder"); lab = await pg.get_attribute("#askBarIn", "aria-label")
         check("לשאול את מסע" in ph and name[:20] in (ph + lab), f"the place has 'ask Masa' about it ({ph!r})")
-        box = await pg.locator("#askBarMic").bounding_box()
+        # measured in the page: a redraw of the new trip may swap the bar between a wait and a measure
+        await pg.wait_for_function("(() => { const r = document.getElementById('askBarMic')?.getBoundingClientRect(); return r && r.width > 0; })()", timeout=8000)
+        box = await pg.evaluate("(() => { const r = document.getElementById('askBarMic').getBoundingClientRect(); return { width: r.width, height: r.height }; })()")
         check(box and box["width"] >= 44 and box["height"] >= 44, f"the microphone is a 44px target ({box})")
         await pg.fill("#askBarIn", "מתי הכי פחות עמוס?"); await pg.press("#askBarIn", "Enter"); await pg.wait_for_timeout(1800)
         check(await pg.locator("#askInput").count() == 1, "sending opens the agent's conversation")
@@ -53,6 +55,21 @@ async def main():
         check(seen["prm"] and name[:20] in seen["prm"][-1] and "מתי הכי פחות עמוס" in seen["prm"][-1], "the question reaches the agent with the place")
         check("הנה תשובה מהסוכן" in await pg.locator("#log .msg.bot").last.inner_text(), "and the answer shows")
         check(await pg.locator("#askMic").count() == 1, "the agent's screen has a microphone too")
+        # 1b. a redraw of the screen (routes, prices or a place's story arriving) keeps what they are typing (CI, 2026-12-31:
+        # a new trip redrew the place screen between typing and Enter, and the question was lost)
+        await pg.locator("#nav button", has_text="הטיול").first.click(); await pg.wait_for_selector(".stop", timeout=8000)
+        await pg.locator(".stop").first.click(); await pg.wait_for_selector("#askBarIn", timeout=8000); await pg.wait_for_selector("#genHist", timeout=8000)
+        kept = await pg.evaluate("""new Promise(res => { const i = document.getElementById('askBarIn'); i.focus(); i.value = 'שאלה באמצע';
+          document.getElementById('genHist').click();
+          const t0 = Date.now(), w = () => { const j = document.getElementById('askBarIn');
+            if (j && j !== i) return res([true, j.value, document.activeElement === j]);
+            if (Date.now() - t0 > 8000) return res([false, i.value, false]); setTimeout(w, 50); }; w(); })""")
+        check(kept[0] and kept[1] == "שאלה באמצע" and kept[2], f"a redraw keeps the question being typed, and its focus ({kept})")
+        await pg.fill("#askBarIn", "")
+        # the route's bar is empty again after sending (the redraw no longer empties it by itself)
+        await pg.locator("#nav button", has_text="הטיול").first.click(); await pg.wait_for_selector("#agentIn", timeout=8000)
+        await pg.fill("#agentIn", "עוד בית קפה ביום 1"); await pg.press("#agentIn", "Enter"); await pg.wait_for_timeout(300)
+        check(await pg.evaluate("document.getElementById('agentIn')?.value || ''") == "", "the route's bar is emptied once the message is sent")
         # 2. discover: a suggestion chip
         await pg.locator("#nav button", has_text="גלו").first.click(); await pg.wait_for_selector("#askBar", timeout=8000)
         n0 = len(seen["prm"])

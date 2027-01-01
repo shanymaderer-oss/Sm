@@ -381,7 +381,13 @@ function renderPanel() {
   setNav();
   $("scroll").scrollTop = 0;
 }
-function rerenderKeepScroll() { const k = $("scroll").scrollTop; renderPanel(); $("scroll").scrollTop = k; }
+/* a redraw (routes, prices or places arriving) keeps what they were typing to the agent at the bottom; the bar is put
+   back by js/agent.js right after the draw, so the text goes back in on the next microtask */
+function rerenderKeepScroll() {
+  const k = $("scroll").scrollTop, el = $("composerSlot").querySelector("input[id]"), f = !!el && el === document.activeElement, v = el?.value;
+  renderPanel(); $("scroll").scrollTop = k;
+  if (v || f) queueMicrotask(() => { const n = $(el.id); if (n && !n.value) { n.value = v; if (f) n.focus({ preventScroll: true }); } });
+}
 
 /* ---------- saved trips ---------- */
 const savedTrips = () => store.get("masa-trips", []);

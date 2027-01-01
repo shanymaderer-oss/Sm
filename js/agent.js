@@ -129,7 +129,7 @@
     mic(U.$("agentMic"), U.$("agentIn"), v => ask(U.S.trip, v));
     const chips = chipsOf(t);
     el.querySelectorAll("[data-ach]").forEach(b => b.onclick = () => ask(U.S.trip, chips[+b.dataset.ach]));
-    U.$("agentForm").onsubmit = e => { e.preventDefault(); const v = U.$("agentIn").value.trim(); if (v) ask(U.S.trip, v); };
+    U.$("agentForm").onsubmit = e => { e.preventDefault(); const v = U.$("agentIn").value.trim(); if (v && !A.busy) { U.$("agentIn").value = ""; ask(U.S.trip, v); } };
     U.$("agentUndo") && (U.$("agentUndo").onclick = () => undo(U.S.trip));
     U.$("agentX") && (U.$("agentX").onclick = () => { A.closed = true; U.$("agentX").parentElement.remove(); });
     U.bindGuideActs(el);
