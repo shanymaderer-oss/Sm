@@ -127,6 +127,7 @@ Masa.intent = (() => {
     T([word("בפנים(?=\\s|$)"), word("קר מאוד"), word("קר בחוץ"), word("קר לנו"), word("בקור(?=\\s|$)"), /\b(freezing|very cold|stay inside)\b/], { indoor: true, cold: true, boost: { museum: 3, gallery: 2, market: 2 }, label: "קר בחוץ: בעיקר מקומות סגורים" }),
     T([word("ג['׳’`]א?ז(?=\\s|$)"), word("בלוז"), word("מוזיקה חיה"), word("הופע(?:ה|ות) חי(?:ה|ות)"), /\b(jazz|blues|live music)\b/], { add: ["night"], music: true, label: "מוזיקה חיה: מועדון ג'אז או בלוז בערב" }),
     T([word("פאדו"), /\bfado\b/], { fado: true, label: "פאדו: ארוחת ערב אחת בבית פאדו" }),
+    T([word("פלמנקו"), /\bflamenco\b/], { add: ["night"], flamenco: true, label: "פלמנקו: מופע אחד בערב" }),
     T([word("תעל(?:ה|ות)(?=\\s|$)"), word("שיט(?=\\s|$)"), word("גונדול"), /\b(canals?|gondolas?|boat (?:tour|ride|trip)s?)\b/], { canals: true, label: "תעלות ושיט: תחנה אחת על המים" }),
     // no data for these yet, so say so instead of promising
     T([word("אופני(?:ים|י)(?=\\s|$)"), /\b(bikes?|bicycles?|cycling)\b/], { label: "אופניים: המסלול נבנה ברגל ואין לנו מידע על השכרה, אפשר לשאול במלון" }),
@@ -244,7 +245,7 @@ Masa.intent = (() => {
         (eff.avoid || []).forEach(x => w.avoid.add(x));
         for (const [k, v] of Object.entries(eff.boost || {})) w.boost[k] = Math.max(w.boost[k] || 0, v);
         for (const k of ["diet", "mobility", "pace", "budget", "move", "start"]) if (eff[k] != null && !(k === "mobility" && eff.softMobility && w.mobility) && !(k === "diet" && w.diet === "טבעוני" && eff[k] === "צמחוני")) w[k] = eff[k]; // "טבעונים, בלי בשר" stays vegan
-        for (const k of ["kids", "romantic", "shabbat", "local", "wine", "stores", "sunset", "rooftop", "offbeat", "famous", "free", "jewish", "cheapFood", "baths", "indoor", "cold", "music", "canals", "fado", "football", "fitness", "biz", "streetArt", "xmas", "senior", "teens", "cafeBreak"]) if (eff[k]) w[k] = true;
+        for (const k of ["kids", "romantic", "shabbat", "local", "wine", "stores", "sunset", "rooftop", "offbeat", "famous", "free", "jewish", "cheapFood", "baths", "indoor", "cold", "music", "canals", "fado", "flamenco", "football", "fitness", "biz", "streetArt", "xmas", "senior", "teens", "cafeBreak"]) if (eff[k]) w[k] = true;
         if (eff.cuisine) w.likeCuisine.push(...eff.cuisine);
         say(eff.label);
       }
